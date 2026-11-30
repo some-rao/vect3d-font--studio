@@ -10,6 +10,11 @@ and export real fonts (OT-SVG `.otf`, COLRv1 `.ttf` / `.woff2`) plus sprites.
 Full spec: [`PLAN.md`](PLAN.md). Architecture notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 Changelog: [`CHANGELOG.md`](CHANGELOG.md).
 
+New here? Start with the **[project guide](docs/PROJECT-GUIDE.md)** (how the
+whole system fits together, pipelines, API, findings) or open the
+**[visual project map](docs/project-map.html)** in a browser for the diagrams.
+Architecture decision record: [`docs/adr/0001`](docs/adr/0001-pure-engines-and-subprocess-compiler.md).
+
 ## Quickstart
 
 ```bash

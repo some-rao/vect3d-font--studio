@@ -24,7 +24,7 @@ walls + per-wall normals) is derived from it, never stored separately.
 - `geometry-engine` — pure TS, zero DOM, Worker-safe. Normalization,
   extrusion (walls, bevels, perspective taper), light-relative normals,
   boolean merge (clipper2-ts), upload parsing, material presets.
-- `grid-font-engine` — pure TS, imports `shared` only. Grid stamping
+- `grid-font-engine` — pure TS, imports `shared` + `geometry-engine`. Grid stamping
   (dot / square / triangle), discrete vs boolean merge, style-DNA
   extraction from H + O seeds, propagation across A–Z + 0–9 via hand-authored
   parametric skeletons, seeded RNG only.
@@ -45,7 +45,7 @@ Zero `Math.random` anywhere. Seeded RNG: `mulberry32(fnv1a(string))`.
 
 - `shared` ← imported by everyone. Types only, no runtime code.
 - `geometry-engine` ← `shared`, `bezier-js`, `clipper2-ts`, `opentype.js`.
-- `grid-font-engine` ← `shared` only.
+- `grid-font-engine` ← `shared`, `geometry-engine` (union/snap, polygon ↔ glyph path).
 - `api` ← `shared` + spawns `workers/font-compiler/compile.py`.
 - `web` ← `shared` + both engines.
 

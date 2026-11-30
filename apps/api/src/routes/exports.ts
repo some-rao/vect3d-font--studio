@@ -1,5 +1,5 @@
 import { rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { Hono, type Context } from "hono";
 import { desc, eq } from "drizzle-orm";
 import { exportJobs, projects } from "../db/schema";
@@ -31,9 +31,12 @@ export function createExportsRoutes(db: Db, exportsDir: string): Hono {
     const job = await db.select().from(exportJobs).where(eq(exportJobs.id, jobId)).get();
     if (!job) return c.json({ error: "export job not found" }, 404);
     // Defense in depth: the file must stay inside this job's directory.
+    // Use path.relative (not a "/" prefix check) so the guard works on
+    // Windows too, where resolve() returns backslash-separated paths.
     const jobDir = resolve(exportsDir, jobId);
     const filePath = resolve(jobDir, relFile);
-    if (!filePath.startsWith(jobDir + "/")) {
+    const rel = relative(jobDir, filePath);
+    if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) {
       return c.json({ error: "artifact not found" }, 404);
     }
     const f = Bun.file(filePath);

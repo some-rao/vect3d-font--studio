@@ -12,7 +12,11 @@ export interface CompileArtifact {
 
 const COMPILE_PY = resolve(import.meta.dir, "../../../../workers/font-compiler/compile.py");
 const PROJECT_ROOT = resolve(import.meta.dir, "../../../..");
-const VENV_PYTHON = join(PROJECT_ROOT, ".venv", "bin", "python");
+const VENV_PYTHON = join(
+  PROJECT_ROOT,
+  ".venv",
+  process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
+);
 const DEFAULT_TIMEOUT_MS = 30_000;
 
 async function resolvePython(explicit?: string): Promise<string> {
@@ -22,7 +26,7 @@ async function resolvePython(explicit?: string): Promise<string> {
     await access(VENV_PYTHON, constants.X_OK);
     return VENV_PYTHON;
   } catch {
-    return "python3";
+    return process.platform === "win32" ? "python" : "python3";
   }
 }
 

@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vect3D Font Studio — Project Map</title>
+<meta name="description" content="A visual map of the Vect3D Font Studio architecture, data flow, export pipeline, data model and risks.">
+<style>
+  :root {
+    --paper: #f5f2e9;
+    --panel: #fffdf6;
+    --ink: #17211e;
+    --muted: #5d6a64;
+    --line: #d8d2c2;
+    --accent: #0d6b5b;
+    --accent-soft: #dcefe9;
+    --warm: #a9501c;
+    --warm-soft: #f8e5d6;
+    --danger: #a4262c;
+    --danger-soft: #f7dcda;
+    --code: #ebe6d8;
+    --shadow: 0 1px 2px rgba(23, 33, 30, .05), 0 10px 30px rgba(23, 33, 30, .06);
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  html[data-theme="dark"] {
+    --paper: #0d1412;
+    --panel: #141d1a;
+    --ink: #e8efea;
+    --muted: #9aaba3;
+    --line: #2b3a35;
+    --accent: #66d2bb;
+    --accent-soft: #17342d;
+    --warm: #f0a271;
+    --warm-soft: #35251b;
+    --danger: #ff8f8f;
+    --danger-soft: #371e1e;
+    --code: #1b2723;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 34px rgba(0, 0, 0, .24);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
+      var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  code, kbd { font-family: var(--mono); font-size: .88em; background: var(--code); padding: .14em .38em; border-radius: 5px; }
+  pre { margin: 0; overflow-x: auto; background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+  .wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+  .skip { position: absolute; left: -999px; top: 0; background: var(--panel); padding: 10px 14px; z-index: 50; }
+  .skip:focus { left: 10px; top: 10px; }
+
+  /* Hero */
+  .hero { padding: 34px 0 22px; border-bottom: 1px solid var(--line); }
+  .topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .theme {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 999px; padding: 7px 13px; font: 600 12px var(--sans);
+    cursor: pointer; box-shadow: var(--shadow);
+  }
+  .theme:hover { border-color: var(--accent); }
+  h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(38px, 6vw, 74px); line-height: 1.02; letter-spacing: -.03em; margin: 22px 0 16px; max-width: 900px; }
+  .lede { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 820px; margin: 0 0 20px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+  .meta strong { color: var(--ink); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 26px 0 6px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .stat b { display: block; font-family: var(--serif); font-size: 26px; line-height: 1.1; font-weight: 500; }
+  .stat span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; }
+  .toc a { font-size: 12.5px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 10px; }
+  .toc a:hover, .toc a.active { color: var(--accent); border-color: var(--accent); }
+
+  /* Sections */
+  main { padding: 12px 0 70px; }
+  section { padding: 46px 0 8px; scroll-margin-top: 18px; }
+  .sec-head { display: grid; grid-template-columns: 54px 1fr; gap: 16px; align-items: start; margin-bottom: 18px; }
+  .num { font-family: var(--mono); font-size: 12px; color: var(--accent); border-top: 2px solid var(--accent); padding-top: 8px; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(27px, 3.4vw, 40px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 6px; }
+  .dek { margin: 0; color: var(--muted); max-width: 840px; }
+  h3 { font-size: 16px; letter-spacing: .01em; margin: 26px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .diagram { margin-top: 18px; padding: 10px 10px 6px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  .caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; font-size: 12.5px; color: var(--muted); padding: 6px 8px 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--muted); vertical-align: middle; margin-right: 5px; }
+  .legend i.dash { border-top-style: dashed; }
+  .legend i.acc { border-top-color: var(--accent); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 12px 12px 0; padding: 15px 18px; margin: 16px 0; }
+  .callout.warm { border-left-color: var(--warm); background: var(--warm-soft); }
+  .callout h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .pill { display: inline-block; font: 600 11px var(--mono); border-radius: 999px; padding: 2px 8px; background: var(--code); color: var(--muted); }
+  .pill.acc { background: var(--accent-soft); color: var(--accent); }
+  .pill.warm { background: var(--warm-soft); color: var(--warm); }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 10px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); background: color-mix(in srgb, var(--code) 55%, var(--panel)); position: sticky; top: 0; }
+  tr:last-child td { border-bottom: 0; }
+  td code { white-space: nowrap; }
+  .sev { font: 700 10.5px var(--sans); text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .sev.fixed { background: var(--accent-soft); color: var(--accent); }
+  .sev.high { background: var(--danger-soft); color: var(--danger); }
+  .sev.medium { background: var(--warm-soft); color: var(--warm); }
+  .sev.low { background: var(--code); color: var(--muted); }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+  .invariant h3 { margin: 0 0 5px; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--accent); }
+  .invariant p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .invariant b { color: var(--ink); }
+
+  .checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; margin-top: 14px; }
+  .checklist label { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; }
+  .checklist input { margin-top: 4px; accent-color: var(--accent); }
+  .checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+
+  footer { border-top: 1px solid var(--line); padding: 24px 0 50px; font-size: 13px; color: var(--muted); }
+  footer .links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 8px; }
+
+  /* SVG system */
+  .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .node.soft { fill: var(--code); }
+  .node.acc { stroke: var(--accent); }
+  .node.warm { stroke: var(--warm); }
+  .group { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 6 5; }
+  .t { font: 600 13px var(--sans); fill: var(--ink); }
+  .t.acc { fill: var(--accent); }
+  .s { font: 11px var(--sans); fill: var(--muted); }
+  .m { font: 11px var(--mono); fill: var(--accent); }
+  .m.warm { fill: var(--warm); }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+  .edge.acc { stroke: var(--accent); }
+  .edge.warm { stroke: var(--warm); }
+  .edge.dash { stroke-dasharray: 5 5; }
+  .el { font: 10.5px var(--sans); fill: var(--muted); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+  .life { stroke: var(--line); stroke-width: 1.1; stroke-dasharray: 4 6; }
+  .msg { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+  .msg.return { stroke: var(--muted); stroke-dasharray: 5 5; }
+  .self { fill: var(--code); stroke: var(--line); }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .split, .grid3 { grid-template-columns: 1fr; }
+    .checklist { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { width: min(100% - 26px, 1180px); }
+    .sec-head { grid-template-columns: 1fr; gap: 4px; }
+    .num { border-top: 0; padding-top: 0; }
+    .diagram svg { min-width: 680px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    .theme, .skip { display: none; }
+    .card, .table-wrap, .stat { box-shadow: none; break-inside: avoid; }
+    section { break-inside: avoid; }
+    .diagram { overflow: visible; }
+    .diagram svg { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="var(--muted)"></path>
+    </marker>
+    <marker id="arrowA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="var(--accent)"></path>
+    </marker>
+    <marker id="arrowW" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="var(--warm)"></path>
+    </marker>
+  </defs>
+</svg>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="topline">
+      <span class="eyebrow">Vect3D Font Studio · technical map</span>
+      <button class="theme" id="theme" type="button" aria-label="Toggle color theme">Dark mode</button>
+    </div>
+    <h1>From a grid of cells to a real font.</h1>
+    <p class="lede">A browser studio for 2.5D vector type: extract a style from two seed glyphs, propagate it across A–Z and 0–9, paint overrides, light the extrusion, and compile OpenType, COLRv1 and woff2 with a Python worker.</p>
+    <div class="meta">
+      <span><strong>Verified</strong> 2026-11-30 · Windows 11</span>
+      <span><strong>Runtime</strong> Bun 1.4.3 · Node 22.18 · Python 3.12.4</span>
+      <span><strong>Status</strong> Phases 0–7 complete; UI/API integration partial</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>6</b><span>workspaces: 2 apps, 3 packages, 1 worker</span></div>
+      <div class="stat"><b>36</b><span>glyphs propagated per DNA change</span></div>
+      <div class="stat"><b>5</b><span>export formats per recipe</span></div>
+      <div class="stat"><b>153</b><span>tests passing: 141 TS + 12 Python</span></div>
+      <div class="stat"><b>0</b><span>uses of unseeded <code>Math.random</code></span></div>
+    </div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#context">01 Context</a>
+      <a href="#packages">02 Packages</a>
+      <a href="#dna">03 DNA pipeline</a>
+      <a href="#worker">04 Recompute loop</a>
+      <a href="#export">05 Export</a>
+      <a href="#api">06 API</a>
+      <a href="#data">07 Data model</a>
+      <a href="#proof">08 Verification</a>
+      <a href="#risks">09 Risks</a>
+      <a href="#start">10 Start here</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+
+    <div class="callout" style="margin-top:26px">
+      <h3>Read this page in one minute</h3>
+      <p><b>The product loop:</b> a style DNA becomes 36 cell sets, cells become one outline per glyph, and outlines become extruded walls for the canvas. <b>The engineering loop:</b> all of that is pure TypeScript, so it runs in a worker; only the final font compilation leaves the browser for a sandboxed Python subprocess.</p>
+      <p><b>The current caveat:</b> saving projects works, but the Export button still downloads a recipe and prints a CLI command. The server-side export API exists and is tested; it is not wired into the UI yet.</p>
+    </div>
+
+    <!-- 01 -->
+    <section id="context">
+      <div class="sec-head">
+        <div class="num">01</div>
+        <div>
+          <h2>System context</h2>
+          <p class="dek">Three runtimes with one contract between them: the browser owns interaction and geometry, Bun owns persistence and orchestration, Python owns font-format correctness.</p>
+        </div>
+      </div>
+
+      <div class="card diagram">
+        <svg viewBox="0 0 1120 560" role="img" aria-labelledby="ctx-title ctx-desc">
+          <title id="ctx-title">Vect3D system context diagram</title>
+          <desc id="ctx-desc">A designer interacts with the browser studio. The studio uses a web worker and canvas, sends JSON to a Bun API, which stores projects in SQLite and spawns a Python compiler that writes font artifacts.</desc>
+
+          <rect class="node" x="24" y="236" width="150" height="88" rx="12"></rect>
+          <text class="t" x="99" y="270" text-anchor="middle">Designer</text>
+          <text class="s" x="99" y="289" text-anchor="middle">paint · sliders</text>
+          <text class="s" x="99" y="305" text-anchor="middle">select glyph</text>
+
+          <rect class="group" x="214" y="40" width="400" height="480" rx="18"></rect>
+          <text class="m" x="234" y="66">BROWSER · apps/web</text>
+
+          <rect class="node acc" x="238" y="82" width="352" height="68" rx="10"></rect>
+          <text class="t" x="414" y="110" text-anchor="middle">Studio UI</text>
+          <text class="s" x="414" y="129" text-anchor="middle">React 19 · Zustand · Tailwind v4</text>
+
+          <rect class="node" x="238" y="180" width="168" height="70" rx="10"></rect>
+          <text class="t" x="322" y="207" text-anchor="middle">Web Worker</text>
+          <text class="s" x="322" y="225" text-anchor="middle">computeGrid</text>
+
+          <rect class="node" x="422" y="180" width="168" height="70" rx="10"></rect>
+          <text class="t" x="506" y="207" text-anchor="middle">Canvas 2D</text>
+          <text class="s" x="506" y="225" text-anchor="middle">walls · top face</text>
+
+          <rect class="node soft" x="238" y="276" width="168" height="64" rx="10"></rect>
+          <text class="t" x="322" y="302" text-anchor="middle">Zustand store</text>
+          <text class="s" x="322" y="320" text-anchor="middle">inputs only</text>
+
+          <rect class="node soft" x="422" y="276" width="168" height="64" rx="10"></rect>
+          <text class="t" x="506" y="302" text-anchor="middle">Export panel</text>
+          <text class="s" x="506" y="320" text-anchor="middle">recipe · CLI · save</text>
+
+          <text class="s" x="414" y="374" text-anchor="middle">200 ms debounce · stale results dropped</text>
+          <text class="s" x="414" y="392" text-anchor="middle">first paint is synchronous</text>
+          <text class="s" x="414" y="410" text-anchor="middle">main-thread fallback if no Worker</text>
+
+          <rect class="node" x="690" y="150" width="180" height="110" rx="12"></rect>
+          <text class="t" x="780" y="180" text-anchor="middle">API</text>
+          <text class="s" x="780" y="199" text-anchor="middle">Bun + Hono · :3001</text>
+          <text class="s" x="780" y="217" text-anchor="middle">projects · exports</text>
+          <text class="s" x="780" y="235" text-anchor="middle">uploads · artifacts</text>
+
+          <rect class="node" x="940" y="48" width="150" height="88" rx="12"></rect>
+          <text class="t" x="1015" y="78" text-anchor="middle">SQLite</text>
+          <text class="s" x="1015" y="97" text-anchor="middle">bun:sqlite</text>
+          <text class="s" x="1015" y="113" text-anchor="middle">Drizzle</text>
+
+          <rect class="node warm" x="940" y="188" width="150" height="88" rx="12"></rect>
+          <text class="t" x="1015" y="218" text-anchor="middle">Python compiler</text>
+          <text class="s" x="1015" y="237" text-anchor="middle">fontTools · Pillow</text>
+          <text class="s" x="1015" y="253" text-anchor="middle">strict argv · 30 s</text>
+
+          <rect class="node" x="940" y="328" width="150" height="88" rx="12"></rect>
+          <text class="t" x="1015" y="358" text-anchor="middle">Artifacts</text>
+          <text class="s" x="1015" y="377" text-anchor="middle">fonts · sprites</text>
+          <text class="s" x="1015" y="393" text-anchor="middle">manifest.json</text>
+
+          <path class="edge" d="M174 280 L214 280" marker-end="url(#arrow)"></path>
+          <text class="el" x="176" y="272">edit</text>
+
+          <path class="edge" d="M614 260 C650 260 650 205 690 205" marker-end="url(#arrow)"></path>
+          <text class="el" x="620" y="246">JSON · multipart</text>
+
+          <path class="edge dash" d="M690 230 C650 230 650 318 614 318" marker-end="url(#arrow)"></path>
+          <text class="el" x="628" y="336">artifact bytes</text>
+
+          <path class="edge" d="M870 182 C905 182 905 92 940 92" marker-end="url(#arrow)"></path>
+          <text class="el" x="884" y="128">Drizzle</text>
+
+          <path class="edge warm" d="M870 220 L940 232" marker-end="url(#arrowW)"></path>
+          <text class="el" x="874" y="214">spawn</text>
+
+          <path class="edge warm" d="M1015 276 L1015 328" marker-end="url(#arrowW)"></path>
+          <text class="el" x="1022" y="306">write</text>
+
+          <path class="edge dash" d="M780 260 C850 260 850 372 940 372" marker-end="url(#arrow)"></path>
+          <text class="el" x="824" y="330">Bun.file</text>
+
+          <path class="edge acc" d="M322 158 L322 180" marker-end="url(#arrowA)"></path>
+          <path class="edge acc" d="M406 215 L422 215" marker-end="url(#arrowA)"></path>
+          <text class="el" x="354" y="172">DNA</text>
+        </svg>
+        <div class="caption">
+          <span>Solid: calls and data. Dashed: responses and file reads.</span>
+          <span class="legend"><span><i></i>sync</span><span><i class="dash"></i>async / return</span><span><i class="acc"></i>hot path</span></span>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card">
+          <h3>What stays in the browser</h3>
+          <ul>
+            <li>Style DNA, cells, outlines and overrides.</li>
+            <li>Extrusion walls, normals and material shading.</li>
+            <li>All painting, selection and light controls.</li>
+            <li>Recipe JSON and SVG sprite download.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>What crosses the boundary</h3>
+          <ul>
+            <li><code>FontRecipe</code> JSON to the API and compiler.</li>
+            <li>Multipart font uploads (≤ 5 MB, magic-checked).</li>
+            <li>Export job requests and artifact downloads.</li>
+            <li>No geometry code is reimplemented in Python.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="packages">
+      <div class="sec-head">
+        <div class="num">02</div>
+        <div>
+          <h2>Packages and dependency rules</h2>
+          <p class="dek">The type package is the floor. The two engines are pure and worker-safe. The web app renders, the API persists, and Python is reached only through a subprocess.</p>
+        </div>
+      </div>
+
+      <div class="card diagram">
+        <svg viewBox="0 0 1120 500" role="img" aria-labelledby="pkg-title pkg-desc">
+          <title id="pkg-title">Package dependency graph</title>
+          <desc id="pkg-desc">shared is imported by geometry-engine, grid-font-engine, web and API. grid-font-engine also imports geometry-engine. The API spawns the Python compiler. Scripts import the engines and the web export runner.</desc>
+
+          <rect class="node acc" x="40" y="56" width="210" height="90" rx="12"></rect>
+          <text class="t" x="145" y="86" text-anchor="middle">apps/web</text>
+          <text class="s" x="145" y="105" text-anchor="middle">React · Vite · Zustand</text>
+          <text class="s" x="145" y="122" text-anchor="middle">Studio · worker · canvas</text>
+
+          <rect class="node" x="316" y="56" width="190" height="90" rx="12"></rect>
+          <text class="t" x="411" y="86" text-anchor="middle">apps/api</text>
+          <text class="s" x="411" y="105" text-anchor="middle">Hono · Drizzle · Zod</text>
+          <text class="s" x="411" y="122" text-anchor="middle">SQLite · artifacts</text>
+
+          <rect class="node" x="858" y="56" width="220" height="90" rx="12"></rect>
+          <text class="t" x="968" y="86" text-anchor="middle">workers/font-compiler</text>
+          <text class="s" x="968" y="105" text-anchor="middle">Python · fontTools</text>
+          <text class="s" x="968" y="122" text-anchor="middle">Pillow · brotli</text>
+
+          <rect class="node" x="150" y="242" width="230" height="86" rx="12"></rect>
+          <text class="t" x="265" y="271" text-anchor="middle">geometry-engine</text>
+          <text class="s" x="265" y="290" text-anchor="middle">normalize · extrude · normals</text>
+          <text class="s" x="265" y="307" text-anchor="middle">merge · upload · materials</text>
+
+          <rect class="node" x="470" y="242" width="230" height="86" rx="12"></rect>
+          <text class="t" x="585" y="271" text-anchor="middle">grid-font-engine</text>
+          <text class="s" x="585" y="290" text-anchor="middle">grids · cells · DNA · propagate</text>
+          <text class="s" x="585" y="307" text-anchor="middle">skeletons · RNG · cellsToPath</text>
+
+          <rect class="node soft" x="360" y="404" width="250" height="70" rx="12"></rect>
+          <text class="t" x="485" y="433" text-anchor="middle">shared</text>
+          <text class="s" x="485" y="452" text-anchor="middle">types only · zero runtime code</text>
+
+          <rect class="node soft" x="858" y="242" width="220" height="86" rx="12"></rect>
+          <text class="t" x="968" y="271" text-anchor="middle">scripts</text>
+          <text class="s" x="968" y="290" text-anchor="middle">export-font · perf-grid</text>
+          <text class="s" x="968" y="307" text-anchor="middle">relative imports</text>
+
+          <rect class="node soft" x="120" y="360" width="96" height="26" rx="13"></rect>
+          <text class="s" x="168" y="378" text-anchor="middle">bezier-js</text>
+          <rect class="node soft" x="228" y="360" width="106" height="26" rx="13"></rect>
+          <text class="s" x="281" y="378" text-anchor="middle">clipper2-ts</text>
+          <rect class="node soft" x="346" y="360" width="100" height="26" rx="13"></rect>
+          <text class="s" x="396" y="378" text-anchor="middle">opentype.js</text>
+
+          <path class="edge acc" d="M145 146 L145 194 L265 194 L265 242" marker-end="url(#arrowA)"></path>
+          <text class="el" x="150" y="186">render</text>
+
+          <path class="edge acc" d="M250 128 L250 210 L700 210 L700 242" marker-end="url(#arrowA)"></path>
+          <text class="el" x="548" y="202">worker compute</text>
+
+          <path class="edge" d="M411 146 L411 194 L380 194 L380 242" marker-end="url(#arrow)"></path>
+          <text class="el" x="388" y="186">upload</text>
+
+          <path class="edge" d="M470 285 L380 285" marker-end="url(#arrow)"></path>
+          <text class="el" x="392" y="278">union · path</text>
+
+          <path class="edge" d="M585 328 L585 404" marker-end="url(#arrow)"></path>
+          <text class="el" x="592" y="370">types</text>
+
+          <path class="edge" d="M265 328 L265 350 L330 350 L330 404" marker-end="url(#arrow)"></path>
+          <text class="el" x="272" y="344">types</text>
+
+          <path class="edge" d="M506 146 C760 146 760 440 610 440" marker-end="url(#arrow)"></path>
+          <text class="el" x="690" y="430">types</text>
+
+          <path class="edge dash warm" d="M506 108 L858 108" marker-end="url(#arrowW)"></path>
+          <text class="el" x="650" y="100">Bun.spawn</text>
+
+          <path class="edge dash" d="M968 242 L968 146" marker-end="url(#arrow)"></path>
+          <text class="el" x="975" y="198">CLI</text>
+
+          <path class="edge dash" d="M858 285 L700 285" marker-end="url(#arrow)"></path>
+          <text class="el" x="742" y="278">imports</text>
+        </svg>
+        <div class="caption">
+          <span>Correction to older docs: <code>grid-font-engine</code> imports <code>geometry-engine</code> for union/path helpers. Both are still pure.</span>
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div class="card invariant">
+          <h3>Rule 1 · shared is types only</h3>
+          <p>No runtime code. Any shape that crosses a package boundary lives here: <b>GlyphPath</b>, <b>GridStyleDNA</b>, <b>FontRecipe</b>, <b>Glyph3D</b>.</p>
+        </div>
+        <div class="card invariant">
+          <h3>Rule 2 · engines are pure</h3>
+          <p>No DOM, no <b>window</b>, no <b>document</b>, no unseeded randomness. They run under <b>bun test</b>, in a worker, and on the main thread.</p>
+        </div>
+        <div class="card invariant">
+          <h3>Rule 3 · one runtime seam</h3>
+          <p>Python is only reached through <b>Bun.spawn(argv)</b> with a validated recipe JSON. Geometry is never reimplemented in Python.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section id="dna">
+      <div class="sec-head">
+        <div class="num">03</div>
+        <div>
+          <h2>The style DNA pipeline</h2>
+          <p class="dek">Two seed glyphs become a numeric style description. That description rasterizes 36 canonical skeletons, unions them into outlines, and extrudes those outlines for the canvas.</p>
+        </div>
+      </div>
+
+      <div class="card diagram">
+        <svg viewBox="0 0 1120 430" role="img" aria-labelledby="dna-title dna-desc">
+          <title id="dna-title">Style DNA and outline pipeline</title>
+          <desc id="dna-desc">Seeds H and O go to extractDNA, producing GridStyleDNA, which propagates into 36 cell sets. Painted overrides replace cells, cellsToPath creates GlyphPath outlines, buildGlyph3D creates walls, and renderGlyph2D draws the canvas.</desc>
+
+          <rect class="node" x="30" y="76" width="150" height="84" rx="12"></rect>
+          <text class="t" x="105" y="106" text-anchor="middle">Seeds</text>
+          <text class="s" x="105" y="125" text-anchor="middle">H + O</text>
+          <text class="s" x="105" y="142" text-anchor="middle">GlyphPath</text>
+
+          <rect class="node" x="220" y="76" width="160" height="84" rx="12"></rect>
+          <text class="t" x="300" y="106" text-anchor="middle">extractDNA</text>
+          <text class="s" x="300" y="125" text-anchor="middle">stems · crossbar</text>
+          <text class="s" x="300" y="142" text-anchor="middle">gap · merge · O bevel</text>
+
+          <rect class="node acc" x="420" y="76" width="170" height="84" rx="12"></rect>
+          <text class="t" x="505" y="106" text-anchor="middle">GridStyleDNA</text>
+          <text class="s" x="505" y="125" text-anchor="middle">topology · resolution</text>
+          <text class="s" x="505" y="142" text-anchor="middle">thickness · seeds</text>
+
+          <rect class="node" x="630" y="76" width="160" height="84" rx="12"></rect>
+          <text class="t" x="710" y="106" text-anchor="middle">propagate</text>
+          <text class="s" x="710" y="125" text-anchor="middle">seeded ±1 jitter</text>
+          <text class="s" x="710" y="142" text-anchor="middle">4-connect · holes</text>
+
+          <rect class="node" x="830" y="76" width="160" height="84" rx="12"></rect>
+          <text class="t" x="910" y="106" text-anchor="middle">36 cell sets</text>
+          <text class="s" x="910" y="125" text-anchor="middle">A–Z + 0–9</text>
+          <text class="s" x="910" y="142" text-anchor="middle">GridCell[]</text>
+
+          <rect class="node warm" x="830" y="270" width="160" height="84" rx="12"></rect>
+          <text class="t" x="910" y="300" text-anchor="middle">applyOverrides</text>
+          <text class="s" x="910" y="319" text-anchor="middle">paint replaces</text>
+          <text class="s" x="910" y="336" text-anchor="middle">the glyph’s cells</text>
+
+          <rect class="node" x="630" y="270" width="160" height="84" rx="12"></rect>
+          <text class="t" x="710" y="300" text-anchor="middle">cellsToPath</text>
+          <text class="s" x="710" y="319" text-anchor="middle">stamp → union</text>
+          <text class="s" x="710" y="336" text-anchor="middle">bridge ≤ 5 UPEM</text>
+
+          <rect class="node acc" x="430" y="270" width="170" height="84" rx="12"></rect>
+          <text class="t" x="515" y="300" text-anchor="middle">GlyphPath</text>
+          <text class="s" x="515" y="319" text-anchor="middle">1000 UPEM · y-up</text>
+          <text class="s" x="515" y="336" text-anchor="middle">contours + holes</text>
+
+          <rect class="node" x="240" y="270" width="160" height="84" rx="12"></rect>
+          <text class="t" x="320" y="300" text-anchor="middle">buildGlyph3D</text>
+          <text class="s" x="320" y="319" text-anchor="middle">silhouette splits</text>
+          <text class="s" x="320" y="336" text-anchor="middle">walls · normals</text>
+
+          <rect class="node" x="40" y="270" width="160" height="84" rx="12"></rect>
+          <text class="t" x="120" y="300" text-anchor="middle">renderGlyph2D</text>
+          <text class="s" x="120" y="319" text-anchor="middle">light · material</text>
+          <text class="s" x="120" y="336" text-anchor="middle">canvas fills</text>
+
+          <path class="edge" d="M180 118 L220 118" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M380 118 L420 118" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M590 118 L630 118" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M790 118 L830 118" marker-end="url(#arrow)"></path>
+
+          <path class="edge warm" d="M910 160 L910 270" marker-end="url(#arrowW)"></path>
+          <text class="el" x="918" y="218">manual edits</text>
+
+          <path class="edge" d="M830 312 L790 312" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M630 312 L600 312" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M430 312 L400 312" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M240 312 L200 312" marker-end="url(#arrow)"></path>
+
+          <text class="s" x="505" y="190" text-anchor="middle">RNG seed = mulberry32(fnv1a("vect3d:" + dnaFingerprint(dna)))</text>
+          <text class="s" x="505" y="208" text-anchor="middle">the same DNA always produces deep-equal cells and outlines</text>
+        </svg>
+        <div class="caption">
+          <span>Grid mode. Upload mode replaces the whole chain with magic-byte validation → opentype.js → normalizeTo1000.</span>
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div class="card invariant">
+          <h3>Determinism</h3>
+          <p><b>mulberry32(fnv1a(...))</b> is the only randomness. The DNA fingerprint has a fixed field order. <b>audit:random</b> fails the build otherwise.</p>
+        </div>
+        <div class="card invariant">
+          <h3>Connectivity</h3>
+          <p>Jitter is accepted only if the shape stays 4-connected. Diagonal-only contacts are filled before holes are removed, so the union yields an outer contour plus holes instead of a pinch.</p>
+        </div>
+        <div class="card invariant">
+          <h3>No stretching</h3>
+          <p>Cells already live in the 1000 box. <b>cellsToPath</b> rounds coordinates but deliberately skips <b>normalizeTo1000</b>, which would stretch narrow glyphs like “I”.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="worker">
+      <div class="sec-head">
+        <div class="num">04</div>
+        <div>
+          <h2>The recompute loop</h2>
+          <p class="dek">Every slider move changes all 36 glyphs. The UI debounces 200 ms, hands the pure computation to a worker, and ignores results that arrive after a newer request.</p>
+        </div>
+      </div>
+
+      <div class="card diagram">
+        <svg viewBox="0 0 1120 470" role="img" aria-labelledby="w-title w-desc">
+          <title id="w-title">DNA recompute sequence</title>
+          <desc id="w-desc">A slider change calls setDNA. The hook debounces 200 ms, posts DNA and overrides with a request id to the worker, which calls computeGrid and returns cells and outlines. The hook compares the request id and drops stale results before setting state.</desc>
+
+          <rect class="node acc" x="60" y="24" width="170" height="56" rx="10"></rect>
+          <text class="t" x="145" y="48" text-anchor="middle">Studio / slider</text>
+          <text class="s" x="145" y="66" text-anchor="middle">Zustand input</text>
+
+          <rect class="node" x="340" y="24" width="180" height="56" rx="10"></rect>
+          <text class="t" x="430" y="48" text-anchor="middle">useGridComputation</text>
+          <text class="s" x="430" y="66" text-anchor="middle">debounce + request id</text>
+
+          <rect class="node" x="620" y="24" width="180" height="56" rx="10"></rect>
+          <text class="t" x="710" y="48" text-anchor="middle">gridWorker</text>
+          <text class="s" x="710" y="66" text-anchor="middle">postMessage bridge</text>
+
+          <rect class="node" x="900" y="24" width="180" height="56" rx="10"></rect>
+          <text class="t" x="990" y="48" text-anchor="middle">computeGrid</text>
+          <text class="s" x="990" y="66" text-anchor="middle">pure · DOM-free</text>
+
+          <line class="life" x1="145" y1="80" x2="145" y2="430"></line>
+          <line class="life" x1="430" y1="80" x2="430" y2="430"></line>
+          <line class="life" x1="710" y1="80" x2="710" y2="430"></line>
+          <line class="life" x1="990" y1="80" x2="990" y2="430"></line>
+
+          <path class="msg" d="M145 120 L430 120" marker-end="url(#arrowA)"></path>
+          <text class="el" x="180" y="113">setDNA(patch) / setOverride()</text>
+
+          <rect class="self" x="355" y="142" width="150" height="34" rx="8"></rect>
+          <text class="s" x="430" y="164" text-anchor="middle">debounce 200 ms</text>
+
+          <path class="msg" d="M430 210 L710 210" marker-end="url(#arrowA)"></path>
+          <text class="el" x="462" y="203">postMessage(dna, overrides, requestId)</text>
+
+          <path class="msg" d="M710 250 L990 250" marker-end="url(#arrowA)"></path>
+          <text class="el" x="782" y="243">computeGrid()</text>
+
+          <path class="msg return" d="M990 290 L710 290" marker-end="url(#arrow)"></path>
+          <text class="el" x="760" y="283">propagate + cellsToPath</text>
+
+          <path class="msg return" d="M710 330 L430 330" marker-end="url(#arrow)"></path>
+          <text class="el" x="468" y="323">result(requestId, cells, outlines)</text>
+
+          <rect class="self" x="344" y="350" width="172" height="34" rx="8"></rect>
+          <text class="s" x="430" y="372" text-anchor="middle">requestId === current?</text>
+
+          <path class="msg" d="M430 410 L145 410" marker-end="url(#arrowA)"></path>
+          <text class="el" x="196" y="403">setState(...), computing = false</text>
+
+          <text class="s" x="560" y="400">stale result → ignored</text>
+        </svg>
+        <div class="caption">
+          <span>First paint: <code>computeGrid</code> runs synchronously so the Studio never mounts empty. Later updates use the worker.</span>
+          <span>Fallback: if <code>Worker</code> is unavailable, the same function runs on the main thread.</span>
+        </div>
+      </div>
+
+      <div class="callout">
+        <h3>Why this matters</h3>
+        <p>A full-alphabet recompute at resolution 32 takes roughly 1.2 s on the current Windows machine. Running that on the UI thread would freeze every drag. The worker plus debounce keeps the controls responsive; the request id prevents an old, slower result from overwriting a newer one.</p>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section id="export">
+      <div class="sec-head">
+        <div class="num">05</div>
+        <div>
+          <h2>Export pipeline</h2>
+          <p class="dek">The browser can produce a recipe and sprite immediately. Real font binaries come from a Python compiler with deterministic output and a SHA-256 manifest.</p>
+        </div>
+      </div>
+
+      <div class="card diagram">
+        <svg viewBox="0 0 1120 560" role="img" aria-labelledby="ex-title ex-desc">
+          <title id="ex-title">API export sequence</title>
+          <desc id="ex-desc">The studio posts an export request to the API. The API inserts a running job, calls runCompile, which spawns compile.py. The compiler writes artifacts and a manifest. The API marks the job succeeded or failed and returns it; the studio can download artifacts.</desc>
+
+          <rect class="node acc" x="30" y="18" width="120" height="54" rx="10"></rect>
+          <text class="t" x="90" y="41" text-anchor="middle">Studio</text>
+          <text class="s" x="90" y="58" text-anchor="middle">ExportPanel</text>
+
+          <rect class="node" x="210" y="18" width="130" height="54" rx="10"></rect>
+          <text class="t" x="275" y="41" text-anchor="middle">API</text>
+          <text class="s" x="275" y="58" text-anchor="middle">Hono</text>
+
+          <rect class="node" x="400" y="18" width="130" height="54" rx="10"></rect>
+          <text class="t" x="465" y="41" text-anchor="middle">SQLite</text>
+          <text class="s" x="465" y="58" text-anchor="middle">export jobs</text>
+
+          <rect class="node" x="590" y="18" width="130" height="54" rx="10"></rect>
+          <text class="t" x="655" y="41" text-anchor="middle">runCompile</text>
+          <text class="s" x="655" y="58" text-anchor="middle">spawn helper</text>
+
+          <rect class="node warm" x="780" y="18" width="130" height="54" rx="10"></rect>
+          <text class="t" x="845" y="41" text-anchor="middle">compile.py</text>
+          <text class="s" x="845" y="58" text-anchor="middle">fontTools</text>
+
+          <rect class="node" x="970" y="18" width="120" height="54" rx="10"></rect>
+          <text class="t" x="1030" y="41" text-anchor="middle">Filesystem</text>
+          <text class="s" x="1030" y="58" text-anchor="middle">artifacts</text>
+
+          <line class="life" x1="90" y1="72" x2="90" y2="520"></line>
+          <line class="life" x1="275" y1="72" x2="275" y2="520"></line>
+          <line class="life" x1="465" y1="72" x2="465" y2="520"></line>
+          <line class="life" x1="655" y1="72" x2="655" y2="520"></line>
+          <line class="life" x1="845" y1="72" x2="845" y2="520"></line>
+          <line class="life" x1="1030" y1="72" x2="1030" y2="520"></line>
+
+          <path class="msg" d="M90 112 L275 112" marker-end="url(#arrowA)"></path>
+          <text class="el" x="112" y="105">POST /projects/:id/exports</text>
+
+          <path class="msg" d="M275 152 L465 152" marker-end="url(#arrowA)"></path>
+          <text class="el" x="310" y="145">insert job (running)</text>
+
+          <path class="msg" d="M275 192 L655 192" marker-end="url(#arrowA)"></path>
+          <text class="el" x="388" y="185">recipe + formats + outDir</text>
+
+          <path class="msg" d="M655 232 L845 232" marker-end="url(#arrowA)"></path>
+          <text class="el" x="682" y="225">Bun.spawn(argv), 30 s</text>
+
+          <path class="msg" d="M845 272 L1030 272" marker-end="url(#arrowA)"></path>
+          <text class="el" x="874" y="265">fonts · sprites · manifest</text>
+
+          <path class="msg return" d="M845 312 L655 312" marker-end="url(#arrow)"></path>
+          <text class="el" x="704" y="305">exit 0 + manifest</text>
+
+          <path class="msg return" d="M655 352 L275 352" marker-end="url(#arrow)"></path>
+          <text class="el" x="390" y="345">artifacts[]</text>
+
+          <path class="msg" d="M275 392 L465 392" marker-end="url(#arrowA)"></path>
+          <text class="el" x="310" y="385">update succeeded / failed</text>
+
+          <path class="msg return" d="M275 432 L90 432" marker-end="url(#arrow)"></path>
+          <text class="el" x="112" y="425">job JSON</text>
+
+          <path class="msg" d="M90 472 L275 472" marker-end="url(#arrowA)"></path>
+          <text class="el" x="112" y="465">GET /exports/:id/artifacts/:file</text>
+
+          <path class="msg" d="M275 506 L1030 506" marker-end="url(#arrowA)"></path>
+          <text class="el" x="590" y="499">Bun.file → bytes + Content-Type</text>
+        </svg>
+        <div class="caption">
+          <span>Current UI gap: <code>ExportPanel</code> downloads <code>recipe.json</code> and prints the CLI. It does not call this route yet.</span>
+          <span>Failure: job marked <code>failed</code>, job dir removed. Restart: stale <code>running</code> → <code>failed</code>.</span>
+        </div>
+      </div>
+
+      <h3>What the compiler emits</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Format</th><th>File</th><th>Contents</th></tr></thead>
+          <tbody>
+            <tr><td><code>ot-svg-otf</code></td><td><code>&lt;name&gt;.otf</code></td><td>glyf outlines + <code>SVG </code> table + COLRv1 + CPAL</td></tr>
+            <tr><td><code>colrv1-ttf</code></td><td><code>&lt;name&gt;.ttf</code></td><td>glyf outlines + COLRv1, no SVG table</td></tr>
+            <tr><td><code>colrv1-woff2</code></td><td><code>&lt;name&gt;.woff2</code></td><td>the COLRv1 font, brotli/woff2 compressed</td></tr>
+            <tr><td><code>svg-sprites</code></td><td><code>sprite.svg</code></td><td>one <code>&lt;symbol id="glyph-X"&gt;</code> per glyph</td></tr>
+            <tr><td><code>png-sprites</code></td><td><code>png/&lt;glyph&gt;.png</code></td><td>256×256 RGBA, holes cut transparent</td></tr>
+            <tr><td>manifest</td><td><code>manifest.json</code></td><td>format, relative file, size, SHA-256; sorted keys</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="split">
+        <div class="card">
+          <h3>Determinism controls</h3>
+          <ul>
+            <li>Sorted glyph order and manifest keys.</li>
+            <li>Fixed <code>head.created/modified</code> (2026-01-01, Mac epoch 3850070400).</li>
+            <li>No timestamps anywhere else.</li>
+            <li>SHA-256 per artifact, so a change is visible.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Safety controls</h3>
+          <ul>
+            <li>Strict argv array, no shell.</li>
+            <li>UUID temp dir + <code>try/finally</code> cleanup.</li>
+            <li>30 s timeout that kills the process.</li>
+            <li>Recipe validated in Python before any build.</li>
+            <li>Artifact path guarded with <code>path.relative</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="api">
+      <div class="sec-head">
+        <div class="num">06</div>
+        <div>
+          <h2>API surface</h2>
+          <p class="dek">A small local service: projects, export jobs, artifact downloads and uploads. Zod validates every JSON body; all errors are <code>{ "error": "..." }</code>.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method</th><th>Path</th><th>Behaviour</th></tr></thead>
+          <tbody>
+            <tr><td>GET</td><td><code>/health</code></td><td>Service liveness: <code>{status:"ok"}</code></td></tr>
+            <tr><td>POST</td><td><code>/projects</code></td><td>Create a project; returns 201 + <code>FontRecipe</code></td></tr>
+            <tr><td>GET</td><td><code>/projects</code></td><td>List projects, newest first</td></tr>
+            <tr><td>GET</td><td><code>/projects/:id</code></td><td>Read one project (404 if missing)</td></tr>
+            <tr><td>PATCH</td><td><code>/projects/:id</code></td><td>Partial update; only provided keys change</td></tr>
+            <tr><td>DELETE</td><td><code>/projects/:id</code></td><td>Delete project and its export rows</td></tr>
+            <tr><td>POST</td><td><code>/projects/:id/exports</code></td><td>Compile synchronously; returns finished job</td></tr>
+            <tr><td>GET</td><td><code>/projects/:id/exports</code></td><td>List jobs for a project</td></tr>
+            <tr><td>GET</td><td><code>/exports/:id</code></td><td>Read one job</td></tr>
+            <tr><td>GET</td><td><code>/exports/:id/artifacts/:file</code></td><td>Download a top-level artifact</td></tr>
+            <tr><td>GET</td><td><code>/exports/:id/artifacts/png/:file</code></td><td>Download a PNG sprite</td></tr>
+            <tr><td>POST</td><td><code>/uploads</code></td><td>Multipart <code>.ttf</code>/<code>.otf</code> → parsed glyphs</td></tr>
+            <tr><td>GET</td><td><code>/uploads</code>, <code>/uploads/:id</code></td><td>List / read uploads</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warm">
+        <h3>Local by design</h3>
+        <p>No authentication, no rate limiting, CORS restricted to <code>http://localhost:5173</code>, and the database is a gitignored file. Treat it as a developer service; add auth, quotas and per-user storage before exposing it.</p>
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section id="data">
+      <div class="sec-head">
+        <div class="num">07</div>
+        <div>
+          <h2>Data model</h2>
+          <p class="dek">SQLite stores the shared types as JSON text and parses them back at the route boundary. Three tables: projects, export jobs, uploads.</p>
+        </div>
+      </div>
+
+      <div class="card diagram">
+        <svg viewBox="0 0 1120 500" role="img" aria-labelledby="db-title db-desc">
+          <title id="db-title">SQLite entity relationship diagram</title>
+          <desc id="db-desc">Projects have many export jobs. Uploads are independent. All complex values are stored as JSON text.</desc>
+
+          <rect class="node" x="40" y="50" width="360" height="380" rx="14"></rect>
+          <rect class="node acc" x="40" y="50" width="360" height="46" rx="14"></rect>
+          <text class="t" x="220" y="79" text-anchor="middle">projects</text>
+          <text class="s" x="60" y="122">id · TEXT PK</text>
+          <text class="s" x="60" y="146">name · TEXT</text>
+          <text class="s" x="60" y="170">mode · TEXT</text>
+          <text class="s" x="60" y="194">grid_style · TEXT? · DNA JSON</text>
+          <text class="s" x="60" y="218">glyphs · TEXT · Record&lt;string, GlyphPath&gt;</text>
+          <text class="s" x="60" y="242">glyph_overrides · TEXT · GridCell[] JSON</text>
+          <text class="s" x="60" y="266">two5d · TEXT · extrusion/bevel/taper</text>
+          <text class="s" x="60" y="290">lighting · TEXT · azimuth/elevation</text>
+          <text class="s" x="60" y="314">materials · TEXT · preset/params</text>
+          <text class="s" x="60" y="338">export_formats · TEXT · ExportFormat[]</text>
+          <text class="s" x="60" y="362">created_at · INTEGER ms</text>
+          <text class="s" x="60" y="386">updated_at · INTEGER ms</text>
+
+          <rect class="node" x="500" y="50" width="330" height="320" rx="14"></rect>
+          <rect class="node acc" x="500" y="50" width="330" height="46" rx="14"></rect>
+          <text class="t" x="665" y="79" text-anchor="middle">exports</text>
+          <text class="s" x="520" y="122">id · TEXT PK</text>
+          <text class="s" x="520" y="146">recipe_id · TEXT FK → projects.id</text>
+          <text class="s" x="520" y="170">formats · TEXT · ExportFormat[]</text>
+          <text class="s" x="520" y="194">status · TEXT · running/succeeded/failed</text>
+          <text class="s" x="520" y="218">artifacts · TEXT? · manifest artifacts</text>
+          <text class="s" x="520" y="242">error · TEXT?</text>
+          <text class="s" x="520" y="266">created_at · INTEGER ms</text>
+          <text class="s" x="520" y="290">updated_at · INTEGER ms</text>
+
+          <rect class="node" x="880" y="50" width="200" height="250" rx="14"></rect>
+          <rect class="node" x="880" y="50" width="200" height="46" rx="14"></rect>
+          <text class="t" x="980" y="79" text-anchor="middle">uploads</text>
+          <text class="s" x="900" y="122">id · TEXT PK</text>
+          <text class="s" x="900" y="146">file_name · TEXT</text>
+          <text class="s" x="900" y="170">size_bytes · INTEGER</text>
+          <text class="s" x="900" y="194">glyph_count · INTEGER</text>
+          <text class="s" x="900" y="218">glyphs · TEXT · GlyphPath[]</text>
+          <text class="s" x="900" y="242">created_at · INTEGER ms</text>
+
+          <path class="edge acc" d="M400 190 L500 190" marker-end="url(#arrowA)"></path>
+          <text class="el" x="420" y="182">1 — N</text>
+
+          <text class="s" x="500" y="398">No generated migration files: raw CREATE TABLE IF NOT EXISTS in migrate.ts.</text>
+          <text class="s" x="500" y="418">Deleting a project deletes export rows, but not artifact directories on disk.</text>
+          <text class="s" x="500" y="438">Opening the DB marks stale “running” jobs as “failed”.</text>
+        </svg>
+        <div class="caption">
+          <span>JSON columns keep the shared TypeScript types as the single schema; Drizzle only types the row columns.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 -->
+    <section id="proof">
+      <div class="sec-head">
+        <div class="num">08</div>
+        <div>
+          <h2>Verification snapshot</h2>
+          <p class="dek">These are the results of running the repository on this Windows machine on 2026-11-30, not claims copied from older docs.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>Result</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>bun run typecheck</code></td><td><span class="pill acc">5 / 5 pass</span></td><td>shared, geometry, grid, web, api</td></tr>
+            <tr><td><code>bun run lint</code></td><td><span class="pill acc">clean</span></td><td>ESLint over the repo</td></tr>
+            <tr><td><code>bun run test</code></td><td><span class="pill acc">141 pass</span></td><td>132 Bun + 9 Vitest; includes export compile</td></tr>
+            <tr><td><code>pytest workers/font-compiler/tests</code></td><td><span class="pill acc">12 pass</span></td><td>Font determinism and validation</td></tr>
+            <tr><td><code>bun run perf:grid</code></td><td><span class="pill acc">7 / 7 pass</span></td><td>Budgets below</td></tr>
+            <tr><td><code>bun run --filter @vect3d/web build</code></td><td><span class="pill warm">warning</span></td><td>Main chunk 609.81 kB &gt; 500 kB</td></tr>
+            <tr><td><code>bun run e2e</code></td><td><span class="pill">not re-run</span></td><td>Playwright browsers are a separate download</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Performance budgets vs this run</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Check</th><th>Budget</th><th>Measured</th></tr></thead>
+          <tbody>
+            <tr><td>36 glyphs, res 20</td><td>≤ 1500 ms</td><td>mean 510 ms · max 711 ms</td></tr>
+            <tr><td>36 glyphs, res 32</td><td>≤ 2000 ms</td><td>mean 1223 ms · max 1424 ms</td></tr>
+            <tr><td>per glyph outline + 3D</td><td>≤ 50 ms</td><td>1.43 ms worst (<code>Q</code>) · 0.32 ms mean</td></tr>
+            <tr><td>300-dot grid walls</td><td>≤ 3600</td><td>3600 (12/dot)</td></tr>
+            <tr><td>full export, 5 formats</td><td>≤ 5000 ms</td><td>1522 ms</td></tr>
+            <tr><td>peak RSS</td><td>&lt; 1 GB</td><td>83 MB</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="split">
+        <div class="card">
+          <h3>Two portability bugs fixed in this pass</h3>
+          <ul>
+            <li><b>Windows artifact downloads:</b> the guard compared against <code>jobDir + "/"</code>; replaced with <code>path.relative</code>.</li>
+            <li><b>Windows venv:</b> detection only knew <code>.venv/bin/python</code>; now also checks <code>.venv\Scripts\python.exe</code> and falls back to <code>python</code>.</li>
+          </ul>
+          <p>Before the fixes, the API export test 404’d on download and export failed with <code>ModuleNotFoundError: PIL</code>. Now 8/8 API tests and 9/9 web tests pass without setting <code>VECT3D_PYTHON</code>.</p>
+        </div>
+        <div class="card">
+          <h3>How to reproduce</h3>
+          <pre>bun install
+python -m venv .venv
+.venv\Scripts\pip install -r workers\font-compiler\requirements.txt
+bun run typecheck
+bun run lint
+bun run test
+bun run perf:grid</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 -->
+    <section id="risks">
+      <div class="sec-head">
+        <div class="num">09</div>
+        <div>
+          <h2>Findings and risks</h2>
+          <p class="dek">Ordered by maintenance impact. Two issues found during this analysis were fixed and verified; the rest are recommendations, not failures.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Severity</th><th>Finding</th><th>Recommendation</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><span class="sev fixed">Fixed</span></td><td>Windows artifact downloads returned 404 because the traversal guard used a POSIX “/” prefix.</td><td>Use <code>path.relative</code>; add a Windows CI job.</td></tr>
+            <tr><td>2</td><td><span class="sev fixed">Fixed</span></td><td>Windows export failed: venv discovery only checked <code>.venv/bin/python</code>.</td><td>Detect <code>Scripts/python.exe</code>; keep <code>VECT3D_PYTHON</code> override.</td></tr>
+            <tr><td>3</td><td><span class="sev high">High</span></td><td>The Export button does not call the server export API; projects cannot be reopened in the UI.</td><td>Wire <code>createExport</code> + a project picker; show status and downloads.</td></tr>
+            <tr><td>4</td><td><span class="sev medium">Medium</span></td><td>Export POST is synchronous; <code>queued</code> is never used.</td><td>Background queue or streamed job status.</td></tr>
+            <tr><td>5</td><td><span class="sev medium">Medium</span></td><td>Main JS chunk is 610 kB, over Vite’s warning threshold.</td><td>Lazy-load labs; dynamic-import <code>opentype.js</code>.</td></tr>
+            <tr><td>6</td><td><span class="sev medium">Medium</span></td><td>No auth, quotas or multi-user storage; one CORS origin.</td><td>Keep local-only or add auth before deployment.</td></tr>
+            <tr><td>7</td><td><span class="sev low">Low</span></td><td>Docs drift: package boundary, timestamp comment, “no git repo” notes.</td><td>Corrected in the new guide; refresh historical notes.</td></tr>
+            <tr><td>8</td><td><span class="sev low">Low</span></td><td>UI still labels tabs “Phase 1/2/3/4”.</td><td>Replace with product names.</td></tr>
+            <tr><td>9</td><td><span class="sev low">Low</span></td><td>Deleting a project leaves artifact files on disk.</td><td>Remove the job dirs or add an orphan sweep.</td></tr>
+            <tr><td>10</td><td><span class="sev low">Low</span></td><td>Local Bun 1.4.3 vs pinned 1.4.4.</td><td>Align local/CI or relax the field.</td></tr>
+            <tr><td>11</td><td><span class="sev low">Low</span></td><td>E2E does not cover paint → export → download.</td><td>Add the end-to-end export test once wired.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout" style="margin-top:20px">
+        <h3>What is already strong</h3>
+        <p>The single <b>GlyphPath</b> contract, the pure/worker-safe engine split, seeded determinism, fixed font timestamps, sorted manifests, strict subprocess argv, timeout/cleanup, Zod validation and the stale-request guard are all designed in — not incidental. Preserve those properties when changing the pipelines.</p>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section id="start">
+      <div class="sec-head">
+        <div class="num">10</div>
+        <div>
+          <h2>Start here</h2>
+          <p class="dek">A first session that touches every layer without changing code.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="checklist">
+          <label><input type="checkbox"><span>Run <code>bun install</code> and create the Python venv.</span></label>
+          <label><input type="checkbox"><span>Run <code>typecheck</code>, <code>lint</code>, <code>test</code>, <code>perf:grid</code>.</span></label>
+          <label><input type="checkbox"><span>Open <code>localhost:5173</code>; drag Resolution 20 → 32 and watch “computing...”.</span></label>
+          <label><input type="checkbox"><span>Select a glyph, paint cells, then reset the studio.</span></label>
+          <label><input type="checkbox"><span>Run <code>bun scripts/export-font.ts --outDir exports/Test</code>.</span></label>
+          <label><input type="checkbox"><span>Save a project to the API and read it back with <code>GET /projects</code>.</span></label>
+          <label><input type="checkbox"><span>Read <code>propagate.ts</code> and <code>cellsToPath.ts</code>.</span></label>
+          <label><input type="checkbox"><span>Read <code>compile.py</code> before touching export formats.</span></label>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card">
+          <h3>Next product step</h3>
+          <p>Wire the existing <code>POST /projects/:id/exports</code> route into the Export panel, then add a project picker. The client functions already exist in <code>apps/web/src/api/client.ts</code>; the UI is the missing half.</p>
+        </div>
+        <div class="card">
+          <h3>Next engineering step</h3>
+          <p>Add a Windows job to CI (the two fixes prove it matters), then lazy-load the lab routes and <code>opentype.js</code> to remove the 610 kB bundle warning.</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><strong>Vect3D Font Studio</strong> · project map generated 2026-11-30 · verified on Windows 11.</div>
+    <div class="links">
+      <a href="PROJECT-GUIDE.md">Project guide (markdown)</a>
+      <a href="ARCHITECTURE.md">Short architecture</a>
+      <a href="adr/0001-pure-engines-and-subprocess-compiler.md">ADR 0001</a>
+      <a href="../PLAN.md">Original plan</a>
+      <a href="../CHANGELOG.md">Changelog</a>
+      <a href="../README.md">README</a>
+    </div>
+    <div class="links"><span>Sources: apps/web, apps/api, packages/*, workers/font-compiler, scripts/*.</span></div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    const root = document.documentElement;
+    const button = document.getElementById("theme");
+    const saved = localStorage.getItem("vect3d-theme");
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const initial = saved || (prefersDark ? "dark" : "light");
+    root.setAttribute("data-theme", initial);
+    const label = () => {
+      const dark = root.getAttribute("data-theme") === "dark";
+      button.textContent = dark ? "Light mode" : "Dark mode";
+      button.setAttribute("aria-pressed", String(dark));
+    };
+    label();
+    button.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("vect3d-theme", next);
+      label();
+    });
+
+    const links = Array.from(document.querySelectorAll(".toc a"));
+    const sections = links
+      .map((a) => document.querySelector(a.getAttribute("href")))
+      .filter(Boolean);
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            links.forEach((a) =>
+              a.classList.toggle("active", a.getAttribute("href") === "#" + entry.target.id),
+            );
+          }
+        },
+        { rootMargin: "-20% 0px -70% 0px" },
+      );
+      sections.forEach((section) => observer.observe(section));
+    }
+  })();
+</script>
+</body>
+</html>

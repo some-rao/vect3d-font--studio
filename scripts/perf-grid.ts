@@ -32,7 +32,11 @@ import type { GlyphPath, GridStyleDNA } from "../packages/shared/src/index";
 
 const GLYPHS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"];
 const PROJECT_ROOT = resolve(import.meta.dir, "..");
-const VENV_PYTHON = join(PROJECT_ROOT, ".venv", "bin", "python");
+const VENV_PYTHON = join(
+  PROJECT_ROOT,
+  ".venv",
+  process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
+);
 const COMPILE_PY = join(PROJECT_ROOT, "workers", "font-compiler", "compile.py");
 
 // Budgets — see the header comment for the measured basis.
@@ -103,7 +107,7 @@ async function resolvePython(): Promise<string> {
     await access(VENV_PYTHON, constants.X_OK);
     return VENV_PYTHON;
   } catch {
-    return "python3";
+    return process.platform === "win32" ? "python" : "python3";
   }
 }
 

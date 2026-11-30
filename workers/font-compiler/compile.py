@@ -10,8 +10,8 @@ y-up, baseline 0) into font artifacts with fontTools:
 - svg-sprites:  one sprite.svg with a <symbol> per glyph
 - png-sprites:  one 256x256 PNG per glyph (Pillow)
 
-Determinism is a hard requirement: fixed head timestamps (0), sorted glyph
-order, sorted JSON keys in the manifest, no timestamps anywhere. Compiling
+Determinism is a hard requirement: fixed head timestamps (2026-01-01),
+sorted glyph order, sorted JSON keys in the manifest, no timestamps anywhere. Compiling
 the same recipe twice must produce byte-identical artifacts.
 
 Usage:

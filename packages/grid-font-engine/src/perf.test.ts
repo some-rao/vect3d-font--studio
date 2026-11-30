@@ -64,7 +64,9 @@ test("perf: propagate+cellsToPath 36 glyphs within budget", () => {
     }
     expect(mean(times)).toBeLessThan(budget);
   }
-});
+  // 3 iterations at res 20 + 32 can exceed Bun's 5s default on a loaded
+  // machine even though each mean stays inside the budget above.
+}, 30_000);
 
 test("perf: per-glyph cellsToPath+extrudeWalls within the §6.1 50ms budget", () => {
   const dna = dnaAt(20);
