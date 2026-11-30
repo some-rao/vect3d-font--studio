@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  bun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: bun install
+      - run: python3 -m venv .venv
+      - run: .venv/bin/pip install -r workers/font-compiler/requirements.txt
+      - run: .venv/bin/pytest workers/font-compiler/tests -q
+      - run: bun run test:all
+
+  playwright:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install
+      # Browsers are NOT in node_modules: install the Playwright chromium
+      # build (headless shell) with its OS deps, then run the smoke +
+      # snapshot specs. The snapshot baselines in
+      # apps/web/e2e/snapshots.spec.ts-snapshots/ were generated on linux
+      # (2026-11-30), so they compare on this runner; a missing snapshot
+      # fails the run once while Playwright writes it.
+      - run: ./node_modules/.bin/playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: bun run e2e

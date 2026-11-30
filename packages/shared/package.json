@@ -1,0 +1,1 @@
+{"devDependencies":{"bun-types":"^1.4.4","typescript":"^5.9.0"},"exports":{".":"./src/index.ts"},"main":"./src/index.ts","name":"@vect3d/shared","private":true,"scripts":{"test":"bun test","typecheck":"tsc --noEmit -p tsconfig.json"},"type":"module","types":"./src/index.ts","version":"0.1.0"}
