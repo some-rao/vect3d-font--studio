@@ -27,6 +27,18 @@ describe("useStudioStore", () => {
     expect(s.dna.cellGap).toBe(DEFAULT_DNA.cellGap);
   });
 
+  test("setDNA drops painted overrides when the resolution changes", () => {
+    useStudioStore.getState().setOverride("A", [{ x: 1, y: 1, active: true }]);
+    useStudioStore.getState().setDNA({ resolution: 24 });
+    expect(useStudioStore.getState().overrides).toEqual({});
+  });
+
+  test("setDNA keeps painted overrides for non-resolution changes", () => {
+    useStudioStore.getState().setOverride("A", [{ x: 1, y: 1, active: true }]);
+    useStudioStore.getState().setDNA({ topology: "dot" });
+    expect(useStudioStore.getState().overrides["A"]).toHaveLength(1);
+  });
+
   test("setView merges a patch into the view", () => {
     useStudioStore.getState().setView({ extrusion: 150, azimuth: 90 });
     const s = useStudioStore.getState();

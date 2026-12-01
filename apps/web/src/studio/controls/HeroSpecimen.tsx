@@ -31,10 +31,16 @@ export default function HeroSpecimen({
   }, [glyph, view, material]);
 
   return (
-    <div>
-      <canvas ref={ref} width={520} height={520} className="rounded-lg border bg-white shadow-sm" />
-      <p className="text-center text-sm mt-2">
-        {glyph.glyph} — {material} — {label}
+    <div className="flex flex-col items-center">
+      <canvas
+        ref={ref}
+        width={520}
+        height={520}
+        className="rounded-lg border bg-white shadow-sm max-w-full h-auto"
+        aria-label={`2.5D specimen of glyph ${glyph.glyph} in ${material}`}
+      />
+      <p className="mt-2 text-center text-sm text-slate-600">
+        <span className="font-medium text-slate-900">{glyph.glyph}</span> · {material} · {label}
       </p>
     </div>
   );

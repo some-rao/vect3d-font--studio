@@ -10,8 +10,8 @@ export default function ExtrusionJoystick() {
   const taper = useStudioStore((s) => s.view.taper);
   const setView = useStudioStore((s) => s.setView);
   const padRef = useRef<HTMLDivElement>(null);
-  const W = 160;
-  const H = 160;
+  const W = 168;
+  const H = 140;
 
   const updateFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = padRef.current?.getBoundingClientRect();
@@ -26,13 +26,18 @@ export default function ExtrusionJoystick() {
 
   return (
     <div>
-      <p className="text-sm mb-1">
-        Extrusion joystick — depth {extrusion}, taper {taper.toFixed(2)}
-      </p>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Extrusion pad</p>
+        <p className="tabular-nums text-xs text-slate-500">
+          {extrusion} / {taper.toFixed(2)}
+        </p>
+      </div>
       <div
         ref={padRef}
-        className="relative rounded-lg border bg-white cursor-pointer touch-none"
+        className="relative mt-1 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer touch-none"
         style={{ width: W, height: H }}
+        role="application"
+        aria-label="Extrusion joystick — drag up for depth, right for taper"
         onPointerDown={(e) => {
           (e.target as HTMLDivElement).setPointerCapture(e.pointerId);
           updateFromPointer(e);
@@ -41,19 +46,19 @@ export default function ExtrusionJoystick() {
           if (e.buttons === 1) updateFromPointer(e);
         }}
       >
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-px h-full bg-slate-200" />
-          <div className="h-px w-full bg-slate-200 absolute" />
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute inset-y-0 left-1/2 w-px bg-slate-200" />
+          <div className="absolute inset-x-0 top-1/2 h-px bg-slate-200" />
         </div>
         <div
-          className="absolute w-4 h-4 rounded-full bg-slate-900 pointer-events-none"
+          className="pointer-events-none absolute h-4 w-4 rounded-full bg-slate-900 shadow"
           style={{
-            left: `${(taper / 0.5) * (W - 16) + 8 - 8}px`,
-            top: `${(1 - extrusion / 200) * (H - 16) + 8 - 8}px`,
+            left: `${(taper / 0.5) * (W - 16)}px`,
+            top: `${(1 - extrusion / 200) * (H - 16)}px`,
           }}
         />
       </div>
-      <p className="text-xs text-slate-500 mt-1">drag: up = deeper, right = more taper</p>
+      <p className="mt-1 text-center text-[11px] text-slate-400">up = deeper · right = more taper</p>
     </div>
   );
 }

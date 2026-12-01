@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GlyphPath, GridStyleDNA, GridTopology, MergeMode } from "@vect3d/shared";
-import { cellsToPath, extractDNA, propagate } from "@vect3d/grid-font-engine";
-import { glyphPathToPolygons } from "@vect3d/geometry-engine";
+import { extractDNA } from "@vect3d/grid-font-engine";
+import { useStudioStore, DEFAULT_DNA } from "../studio/store/useStudioStore";
+import { useGridComputation } from "../studio/hooks/useGridComputation";
+import { drawGlyphOutline } from "../studio/canvas/render2D";
+import AlphabetGrid from "../studio/controls/AlphabetGrid";
+import PageHeader from "../ui/PageHeader";
+import Panel from "../ui/Panel";
+import Slider from "../ui/Slider";
+import Segmented from "../ui/Segmented";
+import Button from "../ui/Button";
+import Badge from "../ui/Badge";
 
 /**
- * Grid Lab — Phase 2 demo. Edit the Style DNA, propagate it to A–Z + 0–9,
- * and see the whole alphabet re-render. "Extract DNA" measures a DNA from
- * the H + O seed glyphs (the same extraction the unit tests cover).
+ * Grid Lab — Phase 2. Edit the Style DNA, propagate it to A–Z + 0–9, and see
+ * the whole alphabet re-render. The DNA is shared with the Studio, so an
+ * experiment here carries straight into the main workspace.
  */
 
 const SEED_H: GlyphPath = {
@@ -68,253 +77,257 @@ const SEED_O: GlyphPath = {
   ],
 };
 
-const DEFAULT_DNA: GridStyleDNA = {
-  topology: "square",
-  resolution: 20,
-  cellGap: 0,
-  cornerRadius: 0,
-  mergeMode: "boolean",
-  stemThickness: 2.4,
-  crossbarHeight: 2,
-  outerBevel: 0,
-  diagonalSteps: 0,
-  seeds: ["H", "O"],
-};
+const TOPOLOGIES: Array<{ value: GridTopology; label: string }> = [
+  { value: "square", label: "Square" },
+  { value: "dot", label: "Dot" },
+  { value: "triangle", label: "Triangle" },
+];
+const MERGE_MODES: Array<{ value: MergeMode; label: string }> = [
+  { value: "boolean", label: "Boolean" },
+  { value: "discrete", label: "Discrete" },
+];
 
-const GLYPHS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"];
-const TOPOLOGIES: GridTopology[] = ["square", "dot", "triangle"];
-
-function drawOutline(
-  ctx: CanvasRenderingContext2D,
-  path: GlyphPath,
-  x0: number,
-  y0: number,
-  size: number,
-): void {
-  const scale = size / 1000;
-  ctx.beginPath();
-  for (const poly of glyphPathToPolygons(path)) {
-    poly.forEach(([x, y], i) => {
-      const sx = x0 + x * scale;
-      const sy = y0 + size - y * scale;
-      if (i === 0) ctx.moveTo(sx, sy);
-      else ctx.lineTo(sx, sy);
-    });
-    ctx.closePath();
-  }
-  ctx.fill("evenodd");
-}
-
-function Slider({
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  onChange: (v: number) => void;
-}) {
+/** Flat single-glyph preview (no extrusion) for inspecting an outline. */
+function FlatGlyph({ path, size = 260 }: { path: GlyphPath; size?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = "#0f172a";
+    drawGlyphOutline(ctx, path, 12, 12, size - 24);
+  }, [path, size]);
   return (
-    <label className="block text-sm">
-      {label}
-      <input
-        type="range"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full"
-      />
-    </label>
+    <canvas
+      ref={ref}
+      width={size}
+      height={size}
+      className="rounded-lg border bg-white max-w-full h-auto"
+      aria-label={`Flat outline of glyph ${path.glyph}`}
+    />
   );
 }
 
-export default function GridLab() {
-  const [dna, setDna] = useState<GridStyleDNA>(DEFAULT_DNA);
-  const [selected, setSelected] = useState("A");
+export default function GridLab({ onNavigate }: { onNavigate?: (tab: "studio") => void }) {
+  const dna = useStudioStore((s) => s.dna);
+  const setDNA = useStudioStore((s) => s.setDNA);
+  const overrides = useStudioStore((s) => s.overrides);
+  const selected = useStudioStore((s) => s.selectedGlyph);
+  const selectGlyph = useStudioStore((s) => s.selectGlyph);
   const [extracted, setExtracted] = useState<GridStyleDNA | null>(null);
 
-  const cells = useMemo(() => propagate(dna), [dna]);
-  const outlines = useMemo(() => {
-    const out: Record<string, GlyphPath> = {};
-    for (const glyph of GLYPHS) {
-      out[glyph] = cellsToPath(glyph, cells[glyph], dna);
-    }
-    return out;
-  }, [cells, dna]);
+  const grid = useGridComputation(dna, overrides, true);
+  const outlines = grid.outlines;
+  const cells = grid.cells;
 
-  const gridRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = gridRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    const W = canvas.width;
-    const cell = W / 6;
-    const pad = 8;
-    ctx.clearRect(0, 0, W, canvas.height);
-    ctx.fillStyle = "#0f172a";
-    GLYPHS.forEach((glyph, i) => {
-      const col = i % 6;
-      const row = Math.floor(i / 6);
-      const x0 = col * cell + pad;
-      const y0 = row * cell + pad;
-      const size = cell - pad * 2;
-      drawOutline(ctx, outlines[glyph], x0, y0, size);
-      if (glyph === selected) {
-        ctx.strokeStyle = "#2563eb";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(col * cell + 2, row * cell + 2, cell - 4, cell - 4);
-      }
-    });
-  }, [outlines, selected]);
-
-  const detailRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = detailRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#0f172a";
-    drawOutline(ctx, outlines[selected], 20, 20, canvas.width - 40);
-  }, [outlines, selected]);
-
-  const onGridClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = gridRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-    const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
-    const col = Math.floor(x / (canvas.width / 6));
-    const row = Math.floor(y / (canvas.height / 6));
-    const idx = row * 6 + col;
-    if (idx >= 0 && idx < GLYPHS.length) setSelected(GLYPHS[idx]);
-  };
+  const selectedOutline = useMemo(
+    () => outlines[selected] ?? { glyph: selected, upem: 1000, subPaths: [] },
+    [outlines, selected],
+  );
+  const editedCount = Object.keys(overrides).length;
 
   const onExtract = () => {
     const next = extractDNA([SEED_H, SEED_O]);
     setExtracted(next);
-    setDna(next);
+    setDNA(next);
   };
 
-  const set = (patch: Partial<GridStyleDNA>) => setDna((d) => ({ ...d, ...patch }));
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-6">
-      <h1 className="text-2xl font-bold">Grid Lab — Phase 2</h1>
-      <p className="text-sm text-slate-600 mt-1">
-        Style DNA → A–Z + 0–9. Change the DNA and the whole alphabet re-renders; extract a DNA
-        from the H + O seeds to see what the extractor measures.
-      </p>
-      <div className="flex flex-wrap gap-6 mt-6">
-        <div>
-          <canvas
-            ref={gridRef}
-            width={600}
-            height={600}
-            onClick={onGridClick}
-            className="rounded-lg border bg-white shadow-sm cursor-pointer"
-          />
-          <p className="text-center text-sm mt-2">Click a glyph to inspect it</p>
-          <canvas
-            ref={detailRef}
-            width={360}
-            height={360}
-            className="rounded-lg border bg-white shadow-sm mt-4"
-          />
-          <p className="text-center text-sm mt-2">
-            {selected} — {cells[selected]?.length ?? 0} cells,{" "}
-            {outlines[selected]?.subPaths.length ?? 0} outline subPaths
-          </p>
-        </div>
-        <div className="w-72 space-y-4">
-          <div>
-            <p className="text-sm mb-1">Topology</p>
-            <div className="flex flex-wrap gap-2">
-              {TOPOLOGIES.map((t) => (
-                <button
-                  key={t}
-                  onClick={() => set({ topology: t })}
-                  className={`rounded border px-2 py-1 text-sm ${dna.topology === t ? "bg-slate-900 text-white" : "bg-white"}`}
-                >
-                  {t}
-                </button>
-              ))}
+    <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6">
+      <PageHeader
+        eyebrow="Phase 2 · Grid Lab"
+        title="Grid Lab"
+        description="Tune the Style DNA and watch it propagate to A–Z + 0–9. This is the same DNA the Studio uses, so experiments carry straight into the workspace."
+        actions={
+          <>
+            <span role="status" aria-live="polite">
+              {grid.computing ? (
+                <Badge tone="busy">Propagating…</Badge>
+              ) : (
+                <Badge tone="success">Ready</Badge>
+              )}
+            </span>
+            {onNavigate && (
+              <Button variant="secondary" onClick={() => onNavigate("studio")}>
+                Open in Studio
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDNA(DEFAULT_DNA);
+                setExtracted(null);
+              }}
+            >
+              Reset DNA
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="space-y-6">
+          <Panel title="Style DNA" description="Geometry rules shared by every glyph.">
+            <div className="space-y-4">
+              <Segmented
+                label="Topology"
+                value={dna.topology}
+                onChange={(topology) => setDNA({ topology })}
+                options={TOPOLOGIES}
+              />
+              <Segmented
+                label="Merge"
+                value={dna.mergeMode}
+                onChange={(mergeMode) => setDNA({ mergeMode })}
+                options={MERGE_MODES}
+              />
+              <Slider
+                label="Resolution"
+                value={dna.resolution}
+                min={8}
+                max={32}
+                onChange={(resolution) => setDNA({ resolution })}
+                format={(v) => `${v} cells/em`}
+              />
+              <Slider
+                label="Cell gap"
+                value={dna.cellGap}
+                min={0}
+                max={0.5}
+                step={0.05}
+                onChange={(cellGap) => setDNA({ cellGap })}
+                format={(v) => v.toFixed(2)}
+              />
+              <Slider
+                label="Corner radius"
+                value={dna.cornerRadius}
+                min={0}
+                max={1}
+                step={0.05}
+                onChange={(cornerRadius) => setDNA({ cornerRadius })}
+                format={(v) => v.toFixed(2)}
+              />
+              <Slider
+                label="Stem thickness"
+                value={dna.stemThickness}
+                min={0.5}
+                max={5}
+                step={0.1}
+                onChange={(stemThickness) => setDNA({ stemThickness })}
+                format={(v) => `${v.toFixed(1)} cells`}
+              />
+              <Slider
+                label="Crossbar height"
+                value={dna.crossbarHeight}
+                min={0.5}
+                max={5}
+                step={0.1}
+                onChange={(crossbarHeight) => setDNA({ crossbarHeight })}
+                format={(v) => `${v.toFixed(1)} cells`}
+              />
             </div>
-          </div>
-          <div>
-            <p className="text-sm mb-1">Merge mode</p>
-            <div className="flex flex-wrap gap-2">
-              {(["boolean", "discrete"] as MergeMode[]).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => set({ mergeMode: m })}
-                  className={`rounded border px-2 py-1 text-sm ${dna.mergeMode === m ? "bg-slate-900 text-white" : "bg-white"}`}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-          </div>
-          <Slider
-            label={`Resolution (${dna.resolution} cells/em)`}
-            value={dna.resolution}
-            min={8}
-            max={32}
-            onChange={(v) => set({ resolution: v })}
-          />
-          <Slider
-            label={`Cell gap (${dna.cellGap.toFixed(2)} cells)`}
-            value={dna.cellGap}
-            min={0}
-            max={0.5}
-            step={0.05}
-            onChange={(v) => set({ cellGap: v })}
-          />
-          <Slider
-            label={`Corner radius (${dna.cornerRadius.toFixed(2)})`}
-            value={dna.cornerRadius}
-            min={0}
-            max={1}
-            step={0.05}
-            onChange={(v) => set({ cornerRadius: v })}
-          />
-          <Slider
-            label={`Stem thickness (${dna.stemThickness.toFixed(1)} cells)`}
-            value={dna.stemThickness}
-            min={0.5}
-            max={5}
-            step={0.1}
-            onChange={(v) => set({ stemThickness: v })}
-          />
-          <Slider
-            label={`Crossbar height (${dna.crossbarHeight.toFixed(1)} cells)`}
-            value={dna.crossbarHeight}
-            min={0.5}
-            max={5}
-            step={0.1}
-            onChange={(v) => set({ crossbarHeight: v })}
-          />
-          <button
-            onClick={onExtract}
-            className="rounded border bg-slate-900 text-white px-3 py-2 text-sm"
+          </Panel>
+
+          <Panel
+            title="Extract DNA"
+            description="Measure a DNA from the built-in H + O seed outlines."
           >
-            Extract DNA from H + O seeds
-          </button>
-          {extracted && (
-            <p className="text-sm text-slate-600">
-              Extracted: resolution {extracted.resolution}, stem{" "}
-              {extracted.stemThickness.toFixed(1)} cells, crossbar{" "}
-              {extracted.crossbarHeight.toFixed(1)} cells, {extracted.mergeMode} merge, cell gap{" "}
-              {extracted.cellGap.toFixed(2)}.
-            </p>
-          )}
+            <Button variant="primary" className="w-full" onClick={onExtract}>
+              Extract from H + O seeds
+            </Button>
+            {extracted && (
+              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Resolution</dt>
+                  <dd className="mt-0.5 tabular-nums font-medium text-slate-900">
+                    {extracted.resolution}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Merge</dt>
+                  <dd className="mt-0.5 font-medium capitalize text-slate-900">
+                    {extracted.mergeMode}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Stem</dt>
+                  <dd className="mt-0.5 tabular-nums font-medium text-slate-900">
+                    {extracted.stemThickness.toFixed(1)} cells
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Crossbar</dt>
+                  <dd className="mt-0.5 tabular-nums font-medium text-slate-900">
+                    {extracted.crossbarHeight.toFixed(1)} cells
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Cell gap</dt>
+                  <dd className="mt-0.5 tabular-nums font-medium text-slate-900">
+                    {extracted.cellGap.toFixed(2)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Topology</dt>
+                  <dd className="mt-0.5 font-medium capitalize text-slate-900">
+                    {extracted.topology}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </Panel>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <Panel
+            title="Alphabet"
+            description="Propagation result for A–Z + 0–9. Click a glyph to inspect it."
+            actions={<Badge tone="neutral">36 glyphs</Badge>}
+          >
+            <div className="flex justify-center">
+              <AlphabetGrid outlines={outlines} selected={selected} onSelect={selectGlyph} />
+            </div>
+          </Panel>
+
+          <div className="space-y-6">
+            <Panel title={`Glyph ${selected}`} description="Flat outline (no 2.5D).">
+              <div className="flex justify-center">
+                <FlatGlyph path={selectedOutline} />
+              </div>
+            </Panel>
+            <Panel title="Propagation" description="What the current DNA produced.">
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Cells</dt>
+                  <dd className="mt-0.5 tabular-nums font-medium text-slate-900">
+                    {cells[selected]?.length ?? 0}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Sub-paths</dt>
+                  <dd className="mt-0.5 tabular-nums font-medium text-slate-900">
+                    {selectedOutline.subPaths.length}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Topology</dt>
+                  <dd className="mt-0.5 font-medium capitalize text-slate-900">{dna.topology}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Painted</dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">
+                    {editedCount === 0
+                      ? "None"
+                      : `${editedCount} glyph${editedCount === 1 ? "" : "s"}`}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-4 text-xs text-slate-500">
+                Painted glyphs keep their overrides; reset a glyph in the Studio to return it to the
+                DNA.
+              </p>
+            </Panel>
+          </div>
         </div>
       </div>
     </div>

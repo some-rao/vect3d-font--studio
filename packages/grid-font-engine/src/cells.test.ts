@@ -154,4 +154,26 @@ describe("mergeBoolean", () => {
   test("empty input returns empty", () => {
     expect(mergeBoolean([], squareDNA)).toEqual([]);
   });
+
+  test("square and dot lattices are the identity (union fast path)", () => {
+    // Every square/dot stamp contains its own cell centre and no other, so
+    // re-rasterizing the snapped union cannot add or remove cells. Guard the
+    // fast path against regressions by comparing with plain canonicalization
+    // on a connected shape plus a separated island.
+    const shape = [
+      { x: 1, y: 1, active: true },
+      { x: 2, y: 1, active: true },
+      { x: 3, y: 1, active: true },
+      { x: 1, y: 2, active: true },
+      { x: 2, y: 2, active: true },
+      { x: 1, y: 3, active: true },
+      { x: 7, y: 7, active: true },
+    ];
+    for (const topology of ["square", "dot"] as const) {
+      for (const cellGap of [0, 0.25, 0.5]) {
+        const dna = { ...squareDNA, topology, cellGap };
+        expect(mergeBoolean(shape, dna)).toEqual(dedupeCells(shape));
+      }
+    }
+  });
 });

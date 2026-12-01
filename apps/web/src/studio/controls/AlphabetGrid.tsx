@@ -62,7 +62,8 @@ export default function AlphabetGrid({
       width={480}
       height={480}
       onClick={onClick}
-      className="rounded-lg border bg-white shadow-sm cursor-pointer"
+      className="max-w-full h-auto rounded-lg border bg-white shadow-sm cursor-pointer"
+      aria-label={`Alphabet preview, ${selected} selected. Click a glyph to select it.`}
     />
   );
 }

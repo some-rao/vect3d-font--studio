@@ -1,17 +1,17 @@
-import { computeGrid } from "./computeGrid";
-import type { GlyphPath, GridCell, GridStyleDNA } from "@vect3d/shared";
+import { propagateGrid } from "./computeGrid";
+import type { GridCell, GridStyleDNA } from "@vect3d/shared";
 
 export interface GridComputeRequest {
   type: "compute";
+  requestId: number;
   dna: GridStyleDNA;
-  overrides: Record<string, GridCell[]>;
 }
 
 export interface GridComputeResponse {
   type: "result";
   requestId: number;
+  dna: GridStyleDNA;
   cells: Record<string, GridCell[]>;
-  outlines: Record<string, GlyphPath>;
 }
 
 // Thin wrapper: the heavy work lives in computeGrid (pure, unit-tested).
@@ -26,7 +26,8 @@ const scope = self as unknown as {
 };
 
 scope.addEventListener("message", (event) => {
-  const { dna, overrides, requestId } = event.data as GridComputeRequest & { requestId: number };
-  const { cells, outlines } = computeGrid(dna, overrides);
-  scope.postMessage({ type: "result", requestId, cells, outlines });
+  const { dna, requestId } = event.data;
+  // Only propagation is expensive; overrides and outlines are applied on the
+  // main thread so painting a cell never waits for a worker round-trip.
+  scope.postMessage({ type: "result", requestId, dna, cells: propagateGrid(dna) });
 });

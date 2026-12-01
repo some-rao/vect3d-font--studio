@@ -68,8 +68,26 @@ export function renderGlyph2D(canvas: HTMLCanvasElement, glyph: GlyphPath, opts:
       ctx.clip();
       ctx.fillStyle = `rgba(24, 24, 27, ${paint.dotDensity.toFixed(2)})`;
       const step = 8;
-      for (let gx = 0; gx < W; gx += step) {
-        for (let gy = 0; gy < H; gy += step) {
+      // Iterate only the wall's screen-space bounding box. The old loop
+      // scanned the whole canvas for every wall, which made the halftone
+      // material orders of magnitude slower than the others.
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const [x, y] of wall.poly) {
+        const [sx, sy] = toScreen(x, y);
+        if (sx < minX) minX = sx;
+        if (sy < minY) minY = sy;
+        if (sx > maxX) maxX = sx;
+        if (sy > maxY) maxY = sy;
+      }
+      const gx0 = Math.max(0, Math.floor(minX / step) * step);
+      const gy0 = Math.max(0, Math.floor(minY / step) * step);
+      const gx1 = Math.min(W, Math.ceil(maxX / step) * step);
+      const gy1 = Math.min(H, Math.ceil(maxY / step) * step);
+      for (let gx = gx0; gx <= gx1; gx += step) {
+        for (let gy = gy0; gy <= gy1; gy += step) {
           if ((gx / step + gy / step) % 2 === 0) {
             ctx.beginPath();
             ctx.arc(gx, gy, 1.3, 0, Math.PI * 2);

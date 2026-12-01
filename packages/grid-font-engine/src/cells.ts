@@ -1,5 +1,5 @@
 import type { GridCell, GridStyleDNA } from "@vect3d/shared";
-import { unionWithSnap } from "@vect3d/geometry-engine";
+import { SNAP_TOL, unionWithSnap } from "@vect3d/geometry-engine";
 import type { Poly } from "@vect3d/geometry-engine";
 import { cellPolygon, cellSizeUPEM } from "./grids";
 
@@ -54,6 +54,28 @@ export function pointInPolys(x: number, y: number, polys: Poly[]): boolean {
 }
 
 /**
+ * True when re-rasterizing the union cannot change the cell set.
+ *
+ * For square and dot stamps, each cell's polygon lies inside that cell's own
+ * lattice square. The snap tolerance inflates each stamp by 0.6 x SNAP_TOL
+ * (3 UPEM) and the closing operation is extensive, so no stamp can reach the
+ * centre of a *different* cell as long as the cell size exceeds
+ * `2 x 0.6 x SNAP_TOL` (6 UPEM). Every active cell's own centre therefore
+ * stays covered and no inactive cell's centre becomes covered — the union
+ * round-trip is the identity, and the expensive polygon union can be skipped.
+ *
+ * The guard below is deliberately conservative at `2 x SNAP_TOL` (10 UPEM),
+ * which still admits every UI resolution (32 is the smallest, at 31.25 UPEM,
+ * and the unit tests cover down to resolution 10).
+ *
+ * Triangle stamps only occupy half of their square, so their union genuinely
+ * changes which cell centres are covered; they keep the union path.
+ */
+function mergeIsIdentity(dna: GridStyleDNA): boolean {
+  return dna.topology !== "triangle" && cellSizeUPEM(dna.resolution) > 2 * SNAP_TOL;
+}
+
+/**
  * Boolean merge mode: union the stamp polygons (snap tolerance merges
  * shapes closer than SNAP_TOL), then re-rasterize onto the lattice by
  * testing each cell center against the union. The result is a canonical
@@ -62,6 +84,7 @@ export function pointInPolys(x: number, y: number, polys: Poly[]): boolean {
 export function mergeBoolean(cells: GridCell[], dna: GridStyleDNA): GridCell[] {
   const deduped = dedupeCells(cells);
   if (deduped.length === 0) return [];
+  if (mergeIsIdentity(dna)) return deduped;
   const polys = cellsToPolys(deduped, dna);
   if (polys.length === 0) return [];
   const merged = unionWithSnap(polys);

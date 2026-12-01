@@ -72,7 +72,16 @@ const initialState = {
 export const useStudioStore = create<StudioState>()((set) => ({
   ...initialState,
   setMode: (mode) => set({ mode }),
-  setDNA: (patch) => set((s) => ({ dna: { ...s.dna, ...patch } })),
+  setDNA: (patch) =>
+    set((s) => {
+      const dna = { ...s.dna, ...patch };
+      // Cell coordinates are lattice indices, so a resolution change makes
+      // every painted override invalid. Drop them instead of rendering
+      // out-of-bounds cells.
+      const resolutionChanged =
+        patch.resolution !== undefined && patch.resolution !== s.dna.resolution;
+      return resolutionChanged ? { dna, overrides: {} } : { dna };
+    }),
   setView: (patch) => set((s) => ({ view: { ...s.view, ...patch } })),
   setMaterial: (material) => set({ material }),
   selectGlyph: (glyph) => set({ selectedGlyph: glyph }),

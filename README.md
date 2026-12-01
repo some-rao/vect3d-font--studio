@@ -14,6 +14,8 @@ New here? Start with the **[project guide](docs/PROJECT-GUIDE.md)** (how the
 whole system fits together, pipelines, API, findings) or open the
 **[visual project map](docs/project-map.html)** in a browser for the diagrams.
 Architecture decision record: [`docs/adr/0001`](docs/adr/0001-pure-engines-and-subprocess-compiler.md).
+How the current UI and features actually hold up: [`docs/UI-AUDIT.md`](docs/UI-AUDIT.md);
+what to build next: [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md).
 
 ## Quickstart
 

@@ -1,1 +1,29 @@
-{"devDependencies":{"eslint":"^9.0.0","prettier":"^3.0.0","typescript":"^5.9.0","typescript-eslint":"^8.0.0"},"name":"vect3d-font-studio","packageManager":"bun@1.4.4","private":true,"scripts":{"audit:random":"grep -RIn \"Math.random\" packages apps workers --exclude-dir=node_modules --exclude-dir=dist --include=\"*.ts\" --include=\"*.tsx\" --include=\"*.py\" && exit 1 || exit 0","dev:api":"bun --filter @vect3d/api dev","dev:web":"bun --filter @vect3d/web dev","format":"prettier --write .","lint":"eslint .","perf:grid":"bun scripts/perf-grid.ts","test":"bun run --filter '*' test","test:all":"bun run typecheck && bun run lint && bun run test && bun run audit:random && bun run perf:grid","typecheck":"bun run --filter '*' typecheck","e2e":"bun --filter @vect3d/web e2e"},"type":"module","version":"0.1.0","workspaces":["apps/*","packages/*"]}
+{
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0"
+  },
+  "name": "vect3d-font-studio",
+  "packageManager": "bun@1.4.4",
+  "private": true,
+  "scripts": {
+    "audit:random": "bun scripts/audit-random.ts",
+    "dev:api": "bun --filter @vect3d/api dev",
+    "dev:web": "bun --filter @vect3d/web dev",
+    "format": "prettier --write .",
+    "lint": "eslint .",
+    "perf:grid": "bun scripts/perf-grid.ts",
+    "test": "bun run --filter '*' test",
+    "test:all": "bun run typecheck && bun run lint && bun run test && bun run audit:random && bun run perf:grid",
+    "typecheck": "bun run --filter '*' typecheck",
+    "e2e": "bun --filter @vect3d/web e2e"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

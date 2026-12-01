@@ -3,6 +3,14 @@ import type { ChangeEvent } from "react";
 import type { GlyphPath, MaterialPresetId } from "@vect3d/shared";
 import { parseUploadedFont } from "@vect3d/geometry-engine";
 import { renderGlyph2D } from "../studio/canvas/render2D";
+import { useStudioStore } from "../studio/store/useStudioStore";
+import LightOrb from "../studio/controls/LightOrb";
+import PageHeader from "../ui/PageHeader";
+import Panel from "../ui/Panel";
+import Slider from "../ui/Slider";
+import Segmented from "../ui/Segmented";
+import Button from "../ui/Button";
+import Badge from "../ui/Badge";
 
 const SAMPLE_GLYPHS: GlyphPath[] = [
   {
@@ -45,7 +53,13 @@ const SAMPLE_GLYPHS: GlyphPath[] = [
   },
 ];
 
-const PRESETS: MaterialPresetId[] = ["chrome", "liquidMetal", "glassPuff", "celShaded", "halftonePop"];
+const PRESETS: MaterialPresetId[] = [
+  "chrome",
+  "liquidMetal",
+  "glassPuff",
+  "celShaded",
+  "halftonePop",
+];
 
 interface DrawOpts {
   depth: number;
@@ -57,79 +71,81 @@ interface DrawOpts {
   wireframe: boolean;
 }
 
-function Slider({
+function Tile({
+  glyph,
+  material,
+  opts,
   label,
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
+  wireframe = false,
 }: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <label className="block text-sm">
-      {label}
-      <input
-        type="range"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full"
-      />
-    </label>
-  );
-}
-
-interface TileProps {
   glyph: GlyphPath;
   material: MaterialPresetId;
   opts: Omit<DrawOpts, "wireframe">;
   label: string;
   wireframe?: boolean;
-}
-
-function Tile({ glyph, material, opts, label, wireframe = false }: TileProps) {
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (ref.current) renderGlyph2D(ref.current, glyph, { ...opts, material, wireframe });
   }, [glyph, material, opts, wireframe]);
   return (
-    <div className="rounded-lg border bg-white p-2">
-      <canvas ref={ref} width={180} height={180} className="w-full" />
-      <p className="text-center text-xs mt-1">{label}</p>
+    <div className="rounded-xl border border-slate-200 bg-white p-2">
+      <canvas
+        ref={ref}
+        width={180}
+        height={180}
+        className="w-full rounded-md"
+        aria-label={`${glyph.glyph} rendered with ${wireframe ? "wireframe" : material}`}
+      />
+      <p className="mt-1 text-center text-xs capitalize text-slate-600">
+        {wireframe ? "Wireframe" : label}
+      </p>
     </div>
   );
 }
 
-export default function GeometryLab() {
-  const [glyphName, setGlyphName] = useState("O");
-  const [uploaded, setUploaded] = useState<GlyphPath[]>([]);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [depth, setDepth] = useState(80);
-  const [bevel, setBevel] = useState(0);
-  const [taper, setTaper] = useState(0);
-  const [azimuth, setAzimuth] = useState(135);
-  const [elevation, setElevation] = useState(45);
-  const [material, setMaterial] = useState<MaterialPresetId>("chrome");
+/**
+ * Geometry Lab — Phase 1. Extrusion, normals, boolean merge, upload and
+ * materials, live. The view/material state is shared with the Studio, so the
+ * look you settle on here is the look the hero specimen uses.
+ */
+export default function GeometryLab({ onNavigate }: { onNavigate?: (tab: "studio") => void }) {
+  const view = useStudioStore((s) => s.view);
+  const material = useStudioStore((s) => s.material);
+  const uploaded = useStudioStore((s) => s.uploaded);
+  const uploadError = useStudioStore((s) => s.uploadError);
+  const setView = useStudioStore((s) => s.setView);
+  const setMaterial = useStudioStore((s) => s.setMaterial);
+  const setUploaded = useStudioStore((s) => s.setUploaded);
+  const setUploadError = useStudioStore((s) => s.setUploadError);
 
-  const glyphs = useMemo(() => [...SAMPLE_GLYPHS, ...uploaded], [uploaded]);
-  const glyph = glyphs.find((g) => g.glyph === glyphName) ?? SAMPLE_GLYPHS[0];
+  const [glyphName, setGlyphName] = useState("O");
+  const [wireframe, setWireframe] = useState(false);
+
+  const glyphs = useMemo(() => {
+    const byName = new Map<string, GlyphPath>();
+    for (const g of SAMPLE_GLYPHS) byName.set(g.glyph, g);
+    for (const g of uploaded) byName.set(g.glyph, g);
+    return [...byName.values()];
+  }, [uploaded]);
+
+  const glyph = glyphs.find((g) => g.glyph === glyphName) ?? glyphs[0];
   const opts = useMemo(
-    () => ({ depth, bevel, taper, azimuth, elevation, material }),
-    [depth, bevel, taper, azimuth, elevation, material],
+    () => ({
+      depth: view.extrusion,
+      bevel: view.bevel,
+      taper: view.taper,
+      azimuth: view.azimuth,
+      elevation: view.elevation,
+      material,
+    }),
+    [view, material],
   );
+
   const mainRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (mainRef.current) renderGlyph2D(mainRef.current, glyph, { ...opts, wireframe: false });
-  }, [glyph, opts]);
+    if (mainRef.current) renderGlyph2D(mainRef.current, glyph, { ...opts, wireframe });
+  }, [glyph, opts, wireframe]);
 
   const onUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -150,89 +166,167 @@ export default function GeometryLab() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-6">
-      <h1 className="text-2xl font-bold">Geometry Lab — Phase 1</h1>
-      <p className="text-sm text-slate-600 mt-1">
-        Extrusion, normals, boolean merge, upload and materials — the geometry engine, live.
-      </p>
-      <div className="flex flex-wrap gap-6 mt-6">
-        <div>
-          <canvas
-            ref={mainRef}
-            width={520}
-            height={520}
-            className="rounded-lg border bg-white shadow-sm"
-          />
-          <p className="text-center text-sm mt-2">
-            Glyph {glyph.glyph} — {material}
-          </p>
-        </div>
-        <div className="w-72 space-y-4">
-          <label className="block text-sm">
-            Glyph
-            <select
-              value={glyphName}
-              onChange={(e) => setGlyphName(e.target.value)}
-              className="mt-1 w-full rounded border px-2 py-1"
-            >
-              {glyphs.map((g) => (
-                <option key={g.glyph} value={g.glyph}>
-                  {g.glyph}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            Upload a font (.ttf / .otf)
-            <input type="file" accept=".ttf,.otf" onChange={onUpload} className="mt-1 block w-full text-sm" />
-          </label>
-          {uploadError && <p className="text-sm text-red-600">{uploadError}</p>}
-          <Slider label={`Extrusion depth (${depth})`} value={depth} min={0} max={200} onChange={setDepth} />
-          <Slider label={`Bevel (${bevel})`} value={bevel} min={0} max={50} onChange={setBevel} />
-          <Slider
-            label={`Taper (${taper.toFixed(2)})`}
-            value={taper}
-            min={0}
-            max={0.5}
-            step={0.05}
-            onChange={setTaper}
-          />
-          <Slider
-            label={`Light azimuth (${azimuth}°)`}
-            value={azimuth}
-            min={0}
-            max={360}
-            onChange={setAzimuth}
-          />
-          <Slider
-            label={`Light elevation (${elevation}°)`}
-            value={elevation}
-            min={0}
-            max={90}
-            onChange={setElevation}
-          />
-          <div>
-            <p className="text-sm mb-1">Material</p>
-            <div className="flex flex-wrap gap-2">
-              {PRESETS.map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setMaterial(p)}
-                  className={`rounded border px-2 py-1 text-sm ${material === p ? "bg-slate-900 text-white" : "bg-white"}`}
-                >
-                  {p}
-                </button>
-              ))}
+    <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6">
+      <PageHeader
+        eyebrow="Phase 1 · Geometry Lab"
+        title="Geometry Lab"
+        description="Inspect extrusion, bevel, taper, lighting and every material preset on the same glyph. Changes here are shared with the Studio."
+        actions={
+          <>
+            <Badge tone="active">{material}</Badge>
+            {onNavigate && (
+              <Button variant="secondary" onClick={() => onNavigate("studio")}>
+                Open in Studio
+              </Button>
+            )}
+          </>
+        }
+      />
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-6">
+          <Panel
+            title="Preview"
+            description={`Glyph ${glyph.glyph} · ${material}${wireframe ? " · wireframe" : ""}`}
+          >
+            <div className="flex flex-col items-center">
+              <canvas
+                ref={mainRef}
+                width={520}
+                height={520}
+                className="rounded-lg border bg-white shadow-sm max-w-full h-auto"
+                aria-label={`Large 2.5D preview of glyph ${glyph.glyph}`}
+              />
             </div>
-          </div>
+          </Panel>
+
+          <Panel
+            title="Materials"
+            description="Every preset applied to the same glyph and view."
+            actions={<Badge tone="neutral">{glyphs.length} glyphs</Badge>}
+          >
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {PRESETS.map((preset) => (
+                <Tile key={preset} glyph={glyph} material={preset} opts={opts} label={preset} />
+              ))}
+              <Tile glyph={glyph} material={material} opts={opts} label="wireframe" wireframe />
+            </div>
+          </Panel>
         </div>
-      </div>
-      <h2 className="text-lg font-semibold mt-8 mb-3">All materials, same glyph</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-w-2xl">
-        {PRESETS.map((p) => (
-          <Tile key={p} glyph={glyph} material={p} opts={opts} label={p} />
-        ))}
-        <Tile glyph={glyph} material={material} opts={opts} label="wireframe" wireframe />
+
+        <div className="space-y-6">
+          <Panel title="Glyph" description="Choose what to inspect.">
+            <div className="space-y-3">
+              <label className="block text-sm">
+                <span className="text-slate-600">Glyph</span>
+                <select
+                  value={glyph.glyph}
+                  onChange={(e) => setGlyphName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                >
+                  {glyphs.map((g) => (
+                    <option key={g.glyph} value={g.glyph}>
+                      {g.glyph}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="space-y-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
+                <p className="text-xs text-slate-600">
+                  Load a .ttf or .otf to inspect its glyphs here and in the Studio.
+                </p>
+                <input
+                  type="file"
+                  accept=".ttf,.otf"
+                  onChange={onUpload}
+                  aria-label="Upload a font"
+                  className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-slate-900 file:px-2.5 file:py-1.5 file:text-xs file:font-medium file:text-white"
+                />
+                {uploadError && (
+                  <p role="alert" className="text-xs text-rose-600">
+                    {uploadError}
+                  </p>
+                )}
+              </div>
+            </div>
+          </Panel>
+
+          <Panel title="Extrusion" description="Shared with the Studio hero specimen.">
+            <div className="space-y-4">
+              <Slider
+                label="Extrusion depth"
+                value={view.extrusion}
+                min={0}
+                max={200}
+                onChange={(extrusion) => setView({ extrusion })}
+              />
+              <Slider
+                label="Bevel"
+                value={view.bevel}
+                min={0}
+                max={50}
+                onChange={(bevel) => setView({ bevel })}
+              />
+              <Slider
+                label="Perspective taper"
+                value={view.taper}
+                min={0}
+                max={0.5}
+                step={0.05}
+                onChange={(taper) => setView({ taper })}
+                format={(v) => v.toFixed(2)}
+              />
+              <Segmented
+                label="Display"
+                value={wireframe ? "wireframe" : "solid"}
+                onChange={(mode) => setWireframe(mode === "wireframe")}
+                options={[
+                  { value: "solid", label: "Solid" },
+                  { value: "wireframe", label: "Wireframe" },
+                ]}
+              />
+            </div>
+          </Panel>
+
+          <Panel title="Light & material">
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-1.5">
+                {PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    aria-pressed={material === preset}
+                    onClick={() => setMaterial(preset)}
+                    className={`rounded-lg border px-2 py-1.5 text-xs font-medium capitalize transition ${
+                      material === preset
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <LightOrb />
+              <Slider
+                label="Light azimuth"
+                value={view.azimuth}
+                min={0}
+                max={360}
+                onChange={(azimuth) => setView({ azimuth })}
+                format={(v) => `${v}°`}
+              />
+              <Slider
+                label="Light elevation"
+                value={view.elevation}
+                min={0}
+                max={90}
+                onChange={(elevation) => setView({ elevation })}
+                format={(v) => `${v}°`}
+              />
+            </div>
+          </Panel>
+        </div>
       </div>
     </div>
   );
